@@ -3887,6 +3887,7 @@
     hardMode: false,          // In hard mode, countries are not persistently marked green/red
     difficulty: 'normal',     // 'normal' | 'hard' | 'uncharted' (hardMode is true for both hard and uncharted)
     mapStyle: 'parchment',    // 'parchment' | 'satellite' (Uncharted always shows satellite)
+    units: 'km',              // 'km' | 'mi': how distances are shown (see Units)
     view: 'home',             // the view showing, or the one to come back to after a round (key into VIEWS)
     review: null,             // Smart Review in progress: { queue: [{ level, names }] } still to play
 
@@ -4259,10 +4260,12 @@
       }
       return level;
     }),
-    // A World round draws 20 of these; a continent round asks them all
+    // A World round draws 20 of these; a continent round asks them all.
+    // A continent has a Learn ladder (all 120 would be too long a one).
     Object.keys(PIN_ROUNDS).map(key => ({
       key: key, collection: 'pins', title: PIN_ROUNDS[key],
       arg: key, mode: 'city-pin', skill: 'city-pin', noun: 'cities',
+      learn: PIN_ROUNDS[key] !== 'World',
       names: () => pinCitiesFor(PIN_ROUNDS[key]).map(c => c.name)
     }))
   ).map(level => {
@@ -4924,6 +4927,13 @@
     '</div>';
   }
 
+  function renderUnitsSeg() {
+    return '<div class="seg" role="radiogroup" aria-label="Distances">' +
+      Object.keys(UNIT_INFO).map(key =>
+        '<button type="button" role="radio" data-action="set-units" data-value="' + key + '">' + UNIT_INFO[key].label + '</button>').join('') +
+    '</div>';
+  }
+
   // Bring every difficulty and map control on the page (Home's, the level
   // sheet's and Settings') in line with the settings. Uncharted is satellite
   // only, so the map control locks there; where the globe can show no
@@ -4945,6 +4955,7 @@
       mark(btn, sat === satellite);
       btn.disabled = sat ? !imagery : uncharted;
     });
+    document.querySelectorAll('[data-action="set-units"]').forEach(btn => mark(btn, btn.dataset.value === state.units));
     document.querySelectorAll('[data-imagery-note]').forEach(el => { el.hidden = imagery; });
     document.querySelectorAll('[data-difficulty-note]').forEach(el => {
       const descs = MODE_DIFFICULTY_DESCS[el.dataset.difficultyNote];
@@ -4961,6 +4972,16 @@
     syncPlayControls();
     renderCollections();
     if (sheet.level) renderSheetInfo();
+  }
+
+  // Kilometres or miles: Home's Pin the City cards show an average miss;
+  // the other views are drawn afresh when shown
+  function chooseUnits(units) {
+    if (!UNIT_INFO[units] || units === state.units) return;
+    state.units = units;
+    saveUnits(units);
+    syncPlayControls();
+    renderCollections();
   }
 
   function chooseMapStyle(style) {
@@ -5383,8 +5404,9 @@
       note = 'Last played ' + new Date(last).toLocaleDateString('en-US', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · ' + note;
     }
     if (pin) {
-      note += '. 100 points within ' + PIN_PERFECT_KM + ' km of the city · ' + pinPoints(100) + ' at 100 km · ' +
-        pinPoints(250) + ' at 250 km · ' + pinPoints(500) + ' at 500 km · ' + pinPoints(1000) + ' at 1,000 km';
+      // Round distances in the unit shown, scored as the km they are
+      note += '. 100 points within ' + formatKm(PIN_PERFECT_KM) + ' of the city · ' +
+        [100, 250, 500, 1000].map(d => pinPoints(unitToKm(d)) + ' at ' + d.toLocaleString('en-US') + ' ' + state.units).join(' · ');
     }
 
     document.getElementById('sheet-info').innerHTML =
@@ -5447,7 +5469,10 @@
       ways.push({
         key: 'learn', icon: 'learn', title: ladder ? 'Keep Learning' : 'Learn Them',
         desc: (ladder ? 'Pick up at level ' + ladder.level + ' of ' + ladder.order.length + ' · ' : '') +
-          'Start with one, add one each level. A miss restarts the level · for study: no records, no mastery'
+          (level.mode === 'city-pin'
+            ? 'Start with one city, add one each level. Every pin must land within ' + pinLearnReach() + '; a miss restarts the level'
+            : 'Start with one, add one each level. A miss restarts the level') +
+          ' · for study: no records, no mastery'
       });
     }
     return ways;
@@ -6089,12 +6114,13 @@
         km: kms.length ? kms.reduce((a, b) => a + b, 0) / kms.length : null
       };
     });
-    const end = niceCeil(Math.max.apply(null, regions.map(r => r.km || 0).concat([1])));
+    // The axis runs in the unit shown, so its ends are round figures of it
+    const end = niceCeil(Math.max.apply(null, regions.map(r => r.km ? kmToUnit(r.km) : 0).concat([1])));
     const body = regions.map(r =>
       '<tr><th scope="row">' + escapeHtml(r.title) + '</th>' +
         '<td class="pin-bar">' + (r.km === null
           ? '<span class="hbar-none">' + (r.rounds ? 'Every city skipped' : 'Not played yet') + '</span>'
-          : '<div class="hbar"><i style="--v:' + (r.km / end * 100) + '"></i><b>' + formatKm(r.km) + '</b></div>') + '</td>' +
+          : '<div class="hbar"><i style="--v:' + (kmToUnit(r.km) / end * 100) + '"></i><b>' + formatKm(r.km) + '</b></div>') + '</td>' +
         '<td>' + (r.rounds ? r.rounds + '<span class="pin-unit">' + (r.rounds === 1 ? ' round' : ' rounds') + '</span>' : '') + '</td>' +
         '<td>' + (r.rounds ? '<span class="pin-unit">best </span>' + formatCount(r.best) : '') + '</td></tr>').join('');
 
@@ -6104,8 +6130,8 @@
       const top = Math.max.apply(null, recent.map(g => g.avgKm));
       const mean = list => Math.round(list.reduce((sum, g) => sum + g.avgKm, 0) / list.length);
       const half = Math.min(5, Math.floor(recent.length / 2));
-      trend = '<ol class="cols" style="--n:' + recent.length + '" aria-label="Average distance in kilometres, round by round, oldest first">' +
-          recent.map(g => '<li><div class="cols-plot"><b>' + Math.round(g.avgKm) + '</b><i style="--v:' + (g.avgKm / top * 100) + '"></i></div></li>').join('') +
+      trend = '<ol class="cols" style="--n:' + recent.length + '" aria-label="Average distance in ' + UNIT_INFO[state.units].word + ', round by round, oldest first">' +
+          recent.map(g => '<li><div class="cols-plot"><b>' + Math.round(kmToUnit(g.avgKm)) + '</b><i style="--v:' + (g.avgKm / top * 100) + '"></i></div></li>').join('') +
         '</ol>' +
         '<div class="cols-ends" aria-hidden="true"><span>' + shortDate(new Date(recent[0].at)) + '</span><span>Latest</span></div>' +
         '<p class="panel-note">Last ' + half + ' ' + (half === 1 ? 'round' : 'rounds') + ' average <b>' + formatKm(mean(recent.slice(-half))) +
@@ -6117,9 +6143,9 @@
         '<thead><tr><th scope="col">Region</th><th scope="col">Average, last 10 rounds</th><th scope="col">Rounds</th><th scope="col">Best score</th></tr></thead>' +
         '<tbody>' + body + '</tbody>' +
         '<tfoot><tr><td></td><td class="pin-bar"><div class="pin-axis" aria-hidden="true"><span style="left:0">0</span>' +
-          '<span style="left:50%">' + formatCount(end / 2) + '</span><span style="left:100%">' + formatKm(end) + '</span></div></td><td></td><td></td></tr></tfoot>' +
+          '<span style="left:50%">' + formatCount(end / 2) + '</span><span style="left:100%">' + formatKm(unitToKm(end)) + '</span></div></td><td></td><td></td></tr></tfoot>' +
       '</table>' +
-      '<h3 class="eyebrow subhead">Average distance, last ' + Math.max(recent.length, 2) + ' rounds, km</h3>' +
+      '<h3 class="eyebrow subhead">Average distance, last ' + Math.max(recent.length, 2) + ' rounds, ' + state.units + '</h3>' +
       trend +
     '</section>';
   }
@@ -6316,7 +6342,8 @@
         return region === 'World' ? !!continent : continent === region;
       });
       state.queue = shuffle(pinCitiesFor(region).map(c => c.name)).slice(0, PIN_ROUND_SIZE);
-      state.pin = { phase: 'aim', guess: null, results: [], back: null };
+      // failed: a Learn quiz's pin landed too far (see pinLearnReveal)
+      state.pin = { phase: 'aim', guess: null, results: [], back: null, failed: false };
     } else if (mode === 'province') {
       // Every feature in the country's file is quizzable; Russia's rounds
       // narrow it to one group (isEligible handles that).
@@ -6533,7 +6560,7 @@
 
     document.getElementById('stat-score-label').textContent = learn ? 'Found' : 'Score';
     document.getElementById('stat-extra').hidden = !(learn || pin);
-    document.getElementById('stat-extra-label').textContent = learn ? 'Restarts' : 'Avg km';
+    document.getElementById('stat-extra-label').textContent = learn ? 'Restarts' : 'Avg ' + state.units;
 
     document.getElementById('skip-btn').hidden = false;
     // S is a letter to type while a name is being typed: Escape skips there
@@ -6694,7 +6721,9 @@
     // The prompt for this mode
     if (mode === 'city-pin') {
       const city = PIN_CITY_BY_NAME.get(state.current);
-      setPrompt('Pin the city', city.label);
+      setPrompt(state.learn
+        ? 'Level ' + state.learn.level + ' of ' + state.learn.order.length + ' · pin it'
+        : 'Pin the city', city.label);
       state.currentPromptText = city.name;
       document.getElementById('prompt-note').textContent = city.country;
       state.pin.phase = 'aim';
@@ -7238,16 +7267,16 @@
     track.setAttribute('aria-valuenow', Math.floor(p.done));
     track.firstElementChild.style.width = (p.total ? Math.min(100, p.done / p.total * 100) : 0) + '%';
 
-    if (state.pin) {
+    if (state.learn) {
+      // Found this pass, of the level's names (or cities)
+      text('stat-score', state.correct + '/' + state.learn.level);
+      text('stat-extra-value', state.learn.restarts);
+    } else if (state.pin) {
       const kms = state.pin.results.filter(r => r.km != null).map(r => r.km);
       text('stat-score', state.score.toLocaleString('en-US'));
       text('stat-extra-value', kms.length
-        ? Math.round(kms.reduce((a, b) => a + b, 0) / kms.length).toLocaleString('en-US')
+        ? Math.round(kmToUnit(kms.reduce((a, b) => a + b, 0) / kms.length)).toLocaleString('en-US')
         : '—');
-    } else if (state.learn) {
-      // Found this pass, of the level's names
-      text('stat-score', state.correct + '/' + state.learn.level);
-      text('stat-extra-value', state.learn.restarts);
     } else {
       text('stat-score', state.score);
     }
@@ -14190,9 +14219,19 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
     return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
 
-  // "8 km", "412 km", "1,240 km"
+  // A distance kept in km, in the unit the player chose (see UNITS):
+  // "8 km", "412 km", "1,240 km", or "5 mi", "256 mi", "771 mi"
   function formatKm(km) {
-    return Math.round(km).toLocaleString('en-US') + ' km';
+    return Math.round(kmToUnit(km)).toLocaleString('en-US') + ' ' + state.units;
+  }
+
+  // Pins of a Learn ladder count as found within this many km: 100 miles
+  // (a literal: KM_PER_MILE is declared further down the script)
+  const PIN_LEARN_KM = 160.9344;
+
+  // "100 mi" or "161 km": a Learn pin's reach, in the player's unit
+  function pinLearnReach() {
+    return state.units === 'mi' ? '100 mi' : formatKm(PIN_LEARN_KM);
   }
 
   // What to fit the map to: every city of the region plus a margin, so
@@ -14220,7 +14259,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
     if (state.pin.phase === 'aim') {
       if (state.pin.guess) pinReveal(state.pin.guess);
     } else if (state.pin.phase === 'reveal') {
-      nextCountry();
+      if (state.learn && state.pin.failed) learnLevelFailed();
+      else nextCountry();
     }
   }
 
@@ -14234,6 +14274,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
     const city = PIN_CITY_BY_NAME.get(state.current);
     const truth = [city.lon, city.lat];
     const km = guess ? d3.geoDistance(guess, truth) * 6371 : null;
+    if (state.learn) {
+      pinLearnReveal(city, guess, km);
+      return;
+    }
     const pts = guess ? pinPoints(km) : 0;
     state.score += pts;
     state.pin.results.push({ name: city.name, km: km, pts: pts });
@@ -14254,6 +14298,36 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
 
     document.getElementById('skip-btn').disabled = true;
     setPinButton(state.queue.length ? 'Next' : 'Finish', false);
+    updateStats();
+  }
+
+  // A Learn quiz's drop: found within 100 miles, or the level starts over.
+  // Nothing goes to the records or the mastery store (see LEARN MODE).
+  function pinLearnReveal(city, guess, km) {
+    const run = state.learn;
+    const hit = km != null && km <= PIN_LEARN_KM;
+    run.asked++;
+    if (hit) {
+      run.found++;
+      state.correct++;
+    } else {
+      state.wrong++;
+    }
+    state.pin.failed = !hit;
+    state.pin.phase = 'reveal';
+    showPinMiss(guess, [city.lon, city.lat]);
+
+    const name = '<em>' + escapeHtml(city.label) + '</em>';
+    showToast(hit ? 'correct' : 'wrong', !guess ? name + ' — here it is'
+      : hit ? name + ' · ' + formatKm(km) + ' off — within ' + pinLearnReach()
+      : name + ' · ' + formatKm(km) + ' off — it needs to be within ' + pinLearnReach());
+    document.getElementById('prompt-note').innerHTML = escapeHtml(city.country) + ' · ' + (guess
+      ? '<b>' + formatKm(km) + ' off</b> · ' + (hit ? 'found' : 'too far')
+      : '<b>skipped</b>');
+
+    document.getElementById('skip-btn').disabled = true;
+    setPinButton(!hit ? 'Restart level' : state.queue.length ? 'Next'
+      : run.level >= run.order.length ? 'Finish' : 'Next level', false);
     updateStats();
   }
 
@@ -14391,7 +14465,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
     // The ring's three bands are the outcomes the mastery store was given
     const band = { first: 0, second: 0, miss: 0 };
     results.forEach(r => { band[pinOutcome(r.pts)]++; });
-    const within100 = results.filter(r => r.km != null && r.km <= 100).length;
+    const within100 = results.filter(r => r.km != null && r.km <= unitToKm(100)).length;
     const skipped = results.filter(r => r.km == null).length;
 
     // Progress over time for this region and difficulty
@@ -14419,7 +14493,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
       title: resultsTitle(max ? Math.round(state.score / max * 100) : 0, false),
       line: avgKm == null ? 'No pin dropped this round.' : 'Average miss ' + formatKm(avgKm) + '.',
       cells: [
-        { value: band.first, label: '80+ points', dot: 'good', note: within100 + ' within 100 km' },
+        { value: band.first, label: '80+ points', dot: 'good', note: within100 + ' within 100 ' + state.units },
         { value: band.second, label: '40 to 79', dot: 'second', note: '' },
         { value: band.miss, label: 'Under 40', dot: 'bad', note: skipped ? skipped + ' skipped' : '' },
         { value: formatTimeSeconds(elapsed), label: 'Time', icon: 'clock', note: '' }
@@ -14577,7 +14651,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
    * LEARN MODE (a ladder through a level's names)
    *
    * For the levels marked learn in LEVELS: a continent's countries, the
-   * US states, a country's provinces. Level n: study the first n places
+   * US states, a country's provinces, a continent's Pin the City cities
+   * (studied as named dots; a pin is found within 100 miles, PIN_LEARN_KM,
+   * see pinLearnReveal). Level n: study the first n places
    * of a shuffled order (named on the map, newest highlighted), then find
    * all n in random order. One miss restarts the level with the same n; a
    * clean pass adds the next one. Practice only: no records, no focus
@@ -14671,8 +14747,18 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
     map.shown.clear();
 
     const newest = run.order[run.level - 1];
+    if (state.pin) {
+      // No pin, no reveal: the cities are studied by name
+      state.pin.phase = 'study';
+      state.pin.guess = null;
+      state.pin.failed = false;
+      state.pin.back = null;
+      document.getElementById('pin-btn').hidden = true;
+    }
     drawLearnStudy();
-    setPrompt(learnStudyPromptLabel(run), newest);
+    const city = state.pin ? PIN_CITY_BY_NAME.get(newest) : null;
+    setPrompt(learnStudyPromptLabel(run), city ? city.label : newest);
+    if (city) document.getElementById('prompt-note').textContent = city.country;
 
     document.getElementById('skip-btn').hidden = true;
     document.getElementById('learn-ready-btn').hidden = false;
@@ -14680,10 +14766,21 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
     // The view is the player's between levels; it turns only if the new
     // place is out of sight, and does not zoom in on a small one (the
     // other names would be lost)
-    const feature = activeFeatureByCanonical().get(newest);
-    const spot = feature && learnAnchor(feature);
+    const spot = learnSpot(newest);
     if (spot) bringIntoView(spot.lonlat);
     updateStats();
+  }
+
+  // Where a study name goes: { lonlat, roomDeg, text }. A city is a point,
+  // with no room round it, so its name always sits beside a dot.
+  function learnSpot(name) {
+    if (state.pin) {
+      const city = PIN_CITY_BY_NAME.get(name);
+      return city ? { lonlat: [city.lon, city.lat], roomDeg: 0, text: city.label } : null;
+    }
+    const feature = activeFeatureByCanonical().get(name);
+    const spot = feature && learnAnchor(feature);
+    return spot ? { lonlat: spot.lonlat, roomDeg: spot.roomDeg, text: name } : null;
   }
 
   // Tints this level's places (the newest brightest, and outlined) and lays their names out
@@ -14691,7 +14788,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
     const run = state.learn;
     if (!run) return;
     clearLearnStudy();
-    const byName = activeFeatureByCanonical();
+    const byName = state.pin ? new Map() : activeFeatureByCanonical();
     run.order.slice(0, run.level).forEach((name, i) => {
       const feature = byName.get(name);
       if (!feature) return;
@@ -14841,29 +14938,27 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
     const viewRight = viewLeft + document.getElementById('map-wrap').clientWidth;
     const viewTop = -host.offsetTop;
     const viewBottom = viewTop + document.getElementById('map-wrap').clientHeight;
-    const byName = activeFeatureByCanonical();
     const measure = placeLearnLabels.ctx || (placeLearnLabels.ctx = document.createElement('canvas').getContext('2d'));
     const radius = g.radiusPx();
 
     // Every name first (measured, not yet positioned), newest first
     const items = [];
     run.order.slice(0, run.level).reverse().forEach((name, i) => {
-      const feature = byName.get(name);
-      const spot = feature && learnAnchor(feature);
+      const spot = learnSpot(name);
       if (!spot) return;
       const lonlat = spot.lonlat;
       const p = g.project(lonlat);
       if (!p.visible) return;     // round the back of the globe: not shown, and not missed
       const isNew = i === 0;
       measure.font = learnLabelFont(isNew);
-      const w = measure.measureText(name).width + 8;    // room for the halo
+      const w = measure.measureText(spot.text).width + 8;    // room for the halo
       const h = (isNew ? 20 : 16) + 2;
       // Big enough to hold its name: the clear circle round the anchor, as
       // the globe's curve shows it, covers the text's height and most of
       // its width (wide, short text can run a little past a bend in the border)
       const room = 2 * spot.roomDeg * Math.PI / 180 * radius * p.z;
       items.push({
-        name: name, lonlat: lonlat, isNew: isNew, w: w, h: h, sx: p.x, sy: p.y,
+        name: spot.text, lonlat: lonlat, isNew: isNew, w: w, h: h, sx: p.x, sy: p.y,
         fits: room >= h * 1.2 && room >= w * 0.6, dx: 0, dy: 0, dot: false
       });
     });
@@ -14985,6 +15080,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
     clearLearnStudy();
     document.getElementById('learn-ready-btn').hidden = true;
     document.getElementById('skip-btn').hidden = false;
+    document.getElementById('pin-btn').hidden = !state.pin;
     state.queue = shuffle(run.order.slice(0, run.level));
     state.totalQuestions = run.level;
     state.correct = 0;
@@ -15011,7 +15107,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
     }
     run.level++;
     saveLearnProgress(run);
-    showToast('correct', 'Level cleared — adding <em>' + run.order[run.level - 1] + '</em>');
+    const added = run.order[run.level - 1];
+    const city = state.pin ? PIN_CITY_BY_NAME.get(added) : null;
+    showToast('correct', 'Level cleared — adding <em>' + escapeHtml(city ? city.label : added) + '</em>');
     startLearnLevel();
   }
 
@@ -15123,9 +15221,44 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
     } catch (e) { /* ignore */ }
   }
 
+  /* ===== Units =====
+   * "atlas-units" is 'km' | 'mi': how Pin the City's distances are shown.
+   * Distances are kept and scored in km whatever is shown. Without a saved
+   * choice, the US and the UK get miles and everywhere else kilometres. */
+
+  const KM_PER_MILE = 1.609344;
+  const UNIT_INFO = {
+    km: { label: 'Kilometres', short: 'km', word: 'kilometres' },
+    mi: { label: 'Miles', short: 'mi', word: 'miles' }
+  };
+
+  function loadUnits() {
+    try {
+      const saved = localStorage.getItem('atlas-units');
+      if (UNIT_INFO[saved]) return saved;
+    } catch (e) { /* storage blocked - fall through */ }
+    const lang = (navigator.language || '').toLowerCase();
+    return /-(us|gb)$/.test(lang) ? 'mi' : 'km';
+  }
+
+  function saveUnits(units) {
+    try {
+      localStorage.setItem('atlas-units', units);
+    } catch (e) { /* ignore */ }
+  }
+
+  function kmToUnit(km) {
+    return state.units === 'mi' ? km / KM_PER_MILE : km;
+  }
+
+  function unitToKm(value) {
+    return state.units === 'mi' ? value * KM_PER_MILE : value;
+  }
+
   // Load once at startup, before anything is drawn from them
   setDifficulty(loadDifficulty());
   state.mapStyle = loadMapStyle();
+  state.units = loadUnits();
 
   /* =========================================================
    * SHARE RESULTS
@@ -15433,6 +15566,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
             '<div class="setting-text"><strong>Map style</strong><span>Satellite needs a connection. Imagery © Esri.</span>' +
               '<span data-map-note hidden>Uncharted is always played on satellite imagery.</span>' +
               '<span data-imagery-note hidden>' + NO_IMAGERY_NOTE + '</span></div>' + renderMapSeg() +
+          '</div>' +
+          '<div class="setting setting--wrap">' +
+            '<div class="setting-text"><strong>Distances</strong><span>How Pin the City measures a miss. Scoring is the same in both.</span></div>' +
+            renderUnitsSeg() +
           '</div>') +
         group('sync', 'Sync', 'Your progress lives on this device. Sync keeps a copy so your other devices match.',
           '<div id="settings-sync"></div>') +
@@ -15796,6 +15933,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
     'show-all-records': (el) => showAllRecords(el),
     'set-difficulty': (el) => chooseDifficulty(el.dataset.value),
     'set-map': (el) => chooseMapStyle(el.dataset.value),
+    'set-units': (el) => chooseUnits(el.dataset.value),
     'jump': (el) => jumpToCollection(el.dataset.collection),
     'set-variant': (el) => chooseCollectionVariant(el.dataset.collection, el.dataset.value),
     'open-level': (el) => openLevelSheet(el.dataset.level, el),
@@ -16057,7 +16195,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
       app: 'cartographers-atlas',
       exportVersion: 1,
       exportedAt: new Date().toISOString(),
-      settings: { difficulty: state.difficulty, mapStyle: state.mapStyle }
+      settings: { difficulty: state.difficulty, mapStyle: state.mapStyle, units: state.units }
     }, progressSnapshot());
   }
 
