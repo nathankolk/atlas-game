@@ -885,6 +885,10 @@
   .collection-way { margin-right: 8px; }
 
   .levels { display: grid; grid-template-columns: repeat(12, 1fr); grid-auto-rows: 1fr; gap: 16px; margin-top: 20px; }
+  /* A collection's sub-group: a quiet heading over its own row of cards */
+  .levels-group { margin-top: 32px; }
+  .levels-group-title { color: var(--text-3); }
+  .levels-group .levels { margin-top: 12px; }
 
   /* Level card. One element: a card on desktop, a list row on phones. */
   .level {
@@ -1506,9 +1510,6 @@
   .game-legend b { font-weight: 600; color: var(--text); }
   #game-screen.pin-mode .game-legend, #game-screen.learn-mode .game-legend { display: none; }
   /* City rounds mark dots, which take the stronger outcome colours */
-  #game-screen.city-mode .game-legend i { border-radius: 50%; background: var(--good); }
-  #game-screen.city-mode .game-legend .is-second i { background: var(--second); }
-  #game-screen.city-mode .game-legend .is-missed i { background: var(--bad); }
 
   /* A word about the map, above the actions */
   .map-hint {
@@ -3138,98 +3139,6 @@
   const US_STATE_NAMES = Object.keys(US_CAPITALS);
   const US_STATE_SET = new Set(US_STATE_NAMES);
 
-  /* =========================================================
-   * US CITIES BY REGION (us-city mode)
-   *
-   * Census's standard 4-region split. Each region has a curated list of
-   * cities (mostly the largest by population, plus state capitals to
-   * ensure every state in the region has at least one entry). Coords are
-   * [longitude, latitude], the order the globe takes them in.
-   *
-   * Coords are sourced from training-data knowledge and are accurate to
-   * within ~1km, which is far below the rendering tolerance at a regional
-   * zoom level. If anything looks off when playing, open this file and
-   * adjust — there's no external data source to keep in sync.
-   *
-   * Stage 1 ships Northeast only as the pilot. Midwest, South, and West
-   * will land in a follow-up commit once the framework is verified.
-   * ========================================================= */
-
-  const US_REGION_STATES = {
-    'Northeast': [
-      'Maine', 'New Hampshire', 'Vermont', 'Massachusetts', 'Rhode Island',
-      'Connecticut', 'New York', 'New Jersey', 'Pennsylvania'
-    ],
-    'Midwest': [
-      'Ohio', 'Michigan', 'Indiana', 'Illinois', 'Wisconsin', 'Minnesota',
-      'Iowa', 'Missouri', 'North Dakota', 'South Dakota', 'Nebraska', 'Kansas'
-    ],
-    'South': [
-      'Delaware', 'Maryland', 'Virginia', 'West Virginia', 'North Carolina',
-      'South Carolina', 'Georgia', 'Florida', 'Kentucky', 'Tennessee',
-      'Alabama', 'Mississippi', 'Arkansas', 'Louisiana', 'Oklahoma', 'Texas'
-    ],
-    'West': [
-      'Montana', 'Wyoming', 'Colorado', 'New Mexico', 'Idaho', 'Utah',
-      'Arizona', 'Nevada', 'Washington', 'Oregon', 'California', 'Alaska', 'Hawaii'
-    ]
-  };
-
-  const US_CITIES_BY_REGION = {
-    'Northeast': [
-      // New York (6)
-      { name: 'New York',     state: 'New York',       coords: [-74.0060, 40.7128] },
-      { name: 'Buffalo',      state: 'New York',       coords: [-78.8784, 42.8864] },
-      { name: 'Rochester',    state: 'New York',       coords: [-77.6088, 43.1566] },
-      { name: 'Syracuse',     state: 'New York',       coords: [-76.1474, 43.0481] },
-      { name: 'Albany',       state: 'New York',       coords: [-73.7562, 42.6526] },
-      { name: 'Yonkers',      state: 'New York',       coords: [-73.8987, 40.9312] },
-      // Pennsylvania (8)
-      { name: 'Philadelphia', state: 'Pennsylvania',   coords: [-75.1652, 39.9526] },
-      { name: 'Pittsburgh',   state: 'Pennsylvania',   coords: [-79.9959, 40.4406] },
-      { name: 'Allentown',    state: 'Pennsylvania',   coords: [-75.4714, 40.6084] },
-      { name: 'Erie',         state: 'Pennsylvania',   coords: [-80.0851, 42.1292] },
-      { name: 'Reading',      state: 'Pennsylvania',   coords: [-75.9269, 40.3357] },
-      { name: 'Scranton',     state: 'Pennsylvania',   coords: [-75.6624, 41.4090] },
-      { name: 'Lancaster',    state: 'Pennsylvania',   coords: [-76.3055, 40.0379] },
-      { name: 'Harrisburg',   state: 'Pennsylvania',   coords: [-76.8867, 40.2732] },
-      // Massachusetts (6)
-      { name: 'Boston',       state: 'Massachusetts',  coords: [-71.0589, 42.3601] },
-      { name: 'Worcester',    state: 'Massachusetts',  coords: [-71.8023, 42.2626] },
-      { name: 'Springfield',  state: 'Massachusetts',  coords: [-72.5898, 42.1015] },
-      { name: 'Cambridge',    state: 'Massachusetts',  coords: [-71.1097, 42.3736] },
-      { name: 'Lowell',       state: 'Massachusetts',  coords: [-71.3162, 42.6334] },
-      { name: 'New Bedford',  state: 'Massachusetts',  coords: [-70.9342, 41.6362] },
-      // New Jersey (5)
-      { name: 'Newark',       state: 'New Jersey',     coords: [-74.1724, 40.7357] },
-      { name: 'Jersey City',  state: 'New Jersey',     coords: [-74.0431, 40.7178] },
-      { name: 'Paterson',     state: 'New Jersey',     coords: [-74.1718, 40.9168] },
-      { name: 'Elizabeth',    state: 'New Jersey',     coords: [-74.2107, 40.6640] },
-      { name: 'Trenton',      state: 'New Jersey',     coords: [-74.7429, 40.2206] },
-      // Connecticut (5)
-      { name: 'Bridgeport',   state: 'Connecticut',    coords: [-73.1952, 41.1865] },
-      { name: 'New Haven',    state: 'Connecticut',    coords: [-72.9279, 41.3083] },
-      { name: 'Hartford',     state: 'Connecticut',    coords: [-72.6851, 41.7637] },
-      { name: 'Stamford',     state: 'Connecticut',    coords: [-73.5387, 41.0534] },
-      { name: 'Waterbury',    state: 'Connecticut',    coords: [-73.0407, 41.5582] },
-      // Rhode Island (2)
-      { name: 'Providence',   state: 'Rhode Island',   coords: [-71.4128, 41.8240] },
-      { name: 'Warwick',      state: 'Rhode Island',   coords: [-71.4162, 41.7001] },
-      // New Hampshire (3)
-      { name: 'Manchester',   state: 'New Hampshire',  coords: [-71.4548, 42.9956] },
-      { name: 'Nashua',       state: 'New Hampshire',  coords: [-71.4673, 42.7654] },
-      { name: 'Concord',      state: 'New Hampshire',  coords: [-71.5376, 43.2081] },
-      // Maine (3)
-      { name: 'Portland',     state: 'Maine',          coords: [-70.2553, 43.6591] },
-      { name: 'Bangor',       state: 'Maine',          coords: [-68.7712, 44.8016] },
-      { name: 'Augusta',      state: 'Maine',          coords: [-69.7795, 44.3106] },
-      // Vermont (2)
-      { name: 'Burlington',   state: 'Vermont',        coords: [-73.2121, 44.4759] },
-      { name: 'Montpelier',   state: 'Vermont',        coords: [-72.5754, 44.2601] }
-    ]
-    // Midwest / South / West populated in Stage 2.
-  };
-
   // A name is an item's identity: queues, focus lists and the mastery
   // store all key on it. Returns `name`, or "name, qualifier" if an earlier
   // item of the same kind already took it, and marks the result as taken.
@@ -3241,34 +3150,18 @@
     return unique;
   }
 
-  // The four regions share one mastery skill, so a city repeating a name
-  // from an earlier region (Springfield, Portland) is told apart by state
-  (function () {
-    const taken = new Set();
-    Object.keys(US_CITIES_BY_REGION).forEach(region => {
-      US_CITIES_BY_REGION[region].forEach(city => {
-        city.name = claimName(taken, city.name, city.state);
-      });
-    });
-  })();
-
-  // Maps the data-region attribute on a level card to the region label.
-  // Lets startGame dispatch us-city mode from a single button click.
-  const US_CITY_REGION_KEYS = {
-    'northeast-cities': 'Northeast',
-    'midwest-cities': 'Midwest',
-    'south-cities': 'South',
-    'west-cities': 'West'
-  };
-
   /* =========================================================
    * PIN THE CITY (city-pin mode)
    *
-   * A blank map (country borders, no names; Hard Mode hides the borders
-   * too) and a city name: tap where it is, then Drop Pin. Points fall off
-   * with distance (pinPoints). A round is every city of one continent, or
-   * 20 drawn from all of them for World. Each city is
+   * A blank map (borders, no names; Uncharted is satellite with no
+   * borders) and a city name: tap where it is, then Drop Pin. Points fall
+   * off with distance (pinPoints). A round is every city of one list, or
+   * 20 drawn from the six continents' for World. Each city is
    * [name, country, lat, lon], checked against Natural Earth borders.
+   * North America also has closer lists (PIN_CLOSER): the US, its four
+   * Census regions, Mexico and Canada, each its 20 largest cities (metro
+   * areas, one per area). A city on several lists is one city: its name,
+   * history and mastery are shared.
    *
    * Scores live in their own store ("atlas-pin", see PIN STORE), not in
    * atlas-records: these are points out of 100 per city, not found/missed.
@@ -3409,6 +3302,199 @@
     ]
   };
 
+  // The US's Census regions, for the land a region's round draws
+  const US_REGION_STATES = {
+    'Northeast': [
+      'Maine', 'New Hampshire', 'Vermont', 'Massachusetts', 'Rhode Island',
+      'Connecticut', 'New York', 'New Jersey', 'Pennsylvania'
+    ],
+    'Midwest': [
+      'Ohio', 'Michigan', 'Indiana', 'Illinois', 'Wisconsin', 'Minnesota',
+      'Iowa', 'Missouri', 'North Dakota', 'South Dakota', 'Nebraska', 'Kansas'
+    ],
+    'South': [
+      'Delaware', 'Maryland', 'District of Columbia', 'Virginia', 'West Virginia', 'North Carolina',
+      'South Carolina', 'Georgia', 'Florida', 'Kentucky', 'Tennessee',
+      'Alabama', 'Mississippi', 'Arkansas', 'Louisiana', 'Oklahoma', 'Texas'
+    ],
+    'West': [
+      'Montana', 'Wyoming', 'Colorado', 'New Mexico', 'Idaho', 'Utah',
+      'Arizona', 'Nevada', 'Washington', 'Oregon', 'California', 'Alaska', 'Hawaii'
+    ]
+  };
+
+  // North America up close. A fifth field is the state or province, shown
+  // with the city (US and Canada). A city already listed above is the same
+  // city here (same name and country, within 50 km).
+  const PIN_CLOSER = {
+    'United States': [
+      ['New York', 'United States', 40.7128, -74.006, 'New York'],
+      ['Los Angeles', 'United States', 34.0522, -118.2437, 'California'],
+      ['Chicago', 'United States', 41.8781, -87.6298, 'Illinois'],
+      ['Dallas', 'United States', 32.7767, -96.797, 'Texas'],
+      ['Houston', 'United States', 29.7604, -95.3698, 'Texas'],
+      ['Washington, D.C.', 'United States', 38.9072, -77.0369, 'District of Columbia'],
+      ['Philadelphia', 'United States', 39.9526, -75.1652, 'Pennsylvania'],
+      ['Miami', 'United States', 25.7617, -80.1918, 'Florida'],
+      ['Atlanta', 'United States', 33.749, -84.388, 'Georgia'],
+      ['Boston', 'United States', 42.3601, -71.0589, 'Massachusetts'],
+      ['Phoenix', 'United States', 33.4484, -112.074, 'Arizona'],
+      ['San Francisco', 'United States', 37.7749, -122.4194, 'California'],
+      ['Detroit', 'United States', 42.3314, -83.0458, 'Michigan'],
+      ['Seattle', 'United States', 47.6062, -122.3321, 'Washington'],
+      ['Minneapolis', 'United States', 44.9778, -93.265, 'Minnesota'],
+      ['San Diego', 'United States', 32.7157, -117.1611, 'California'],
+      ['Tampa', 'United States', 27.9506, -82.4572, 'Florida'],
+      ['Denver', 'United States', 39.7392, -104.9903, 'Colorado'],
+      ['Baltimore', 'United States', 39.2904, -76.6122, 'Maryland'],
+      ['St. Louis', 'United States', 38.627, -90.1994, 'Missouri']
+    ],
+    'US Northeast': [
+      ['New York', 'United States', 40.7128, -74.006, 'New York'],
+      ['Philadelphia', 'United States', 39.9526, -75.1652, 'Pennsylvania'],
+      ['Boston', 'United States', 42.3601, -71.0589, 'Massachusetts'],
+      ['Pittsburgh', 'United States', 40.4406, -79.9959, 'Pennsylvania'],
+      ['Newark', 'United States', 40.7357, -74.1724, 'New Jersey'],
+      ['Buffalo', 'United States', 42.8864, -78.8784, 'New York'],
+      ['Rochester', 'United States', 43.1566, -77.6088, 'New York'],
+      ['Providence', 'United States', 41.824, -71.4128, 'Rhode Island'],
+      ['Hartford', 'United States', 41.7637, -72.6851, 'Connecticut'],
+      ['Albany', 'United States', 42.6526, -73.7562, 'New York'],
+      ['New Haven', 'United States', 41.3083, -72.9279, 'Connecticut'],
+      ['Syracuse', 'United States', 43.0481, -76.1474, 'New York'],
+      ['Allentown', 'United States', 40.6084, -75.4714, 'Pennsylvania'],
+      ['Worcester', 'United States', 42.2626, -71.8023, 'Massachusetts'],
+      ['Springfield', 'United States', 42.1015, -72.5898, 'Massachusetts'],
+      ['Scranton', 'United States', 41.409, -75.6624, 'Pennsylvania'],
+      ['Harrisburg', 'United States', 40.2732, -76.8867, 'Pennsylvania'],
+      ['Portland', 'United States', 43.6591, -70.2553, 'Maine'],
+      ['Manchester', 'United States', 42.9956, -71.4548, 'New Hampshire'],
+      ['Burlington', 'United States', 44.4759, -73.2121, 'Vermont']
+    ],
+    'US Midwest': [
+      ['Chicago', 'United States', 41.8781, -87.6298, 'Illinois'],
+      ['Detroit', 'United States', 42.3314, -83.0458, 'Michigan'],
+      ['Minneapolis', 'United States', 44.9778, -93.265, 'Minnesota'],
+      ['St. Louis', 'United States', 38.627, -90.1994, 'Missouri'],
+      ['Kansas City', 'United States', 39.0997, -94.5786, 'Missouri'],
+      ['Columbus', 'United States', 39.9612, -82.9988, 'Ohio'],
+      ['Indianapolis', 'United States', 39.7684, -86.1581, 'Indiana'],
+      ['Cleveland', 'United States', 41.4993, -81.6944, 'Ohio'],
+      ['Cincinnati', 'United States', 39.1031, -84.512, 'Ohio'],
+      ['Milwaukee', 'United States', 43.0389, -87.9065, 'Wisconsin'],
+      ['Omaha', 'United States', 41.2565, -95.9345, 'Nebraska'],
+      ['Des Moines', 'United States', 41.5868, -93.625, 'Iowa'],
+      ['Wichita', 'United States', 37.6872, -97.3301, 'Kansas'],
+      ['Grand Rapids', 'United States', 42.9634, -85.6681, 'Michigan'],
+      ['Madison', 'United States', 43.0731, -89.4012, 'Wisconsin'],
+      ['Toledo', 'United States', 41.6528, -83.5379, 'Ohio'],
+      ['Dayton', 'United States', 39.7589, -84.1916, 'Ohio'],
+      ['Lincoln', 'United States', 40.8136, -96.7026, 'Nebraska'],
+      ['Sioux Falls', 'United States', 43.5446, -96.7311, 'South Dakota'],
+      ['Fargo', 'United States', 46.8772, -96.7898, 'North Dakota']
+    ],
+    'US South': [
+      ['Houston', 'United States', 29.7604, -95.3698, 'Texas'],
+      ['Dallas', 'United States', 32.7767, -96.797, 'Texas'],
+      ['Washington, D.C.', 'United States', 38.9072, -77.0369, 'District of Columbia'],
+      ['Atlanta', 'United States', 33.749, -84.388, 'Georgia'],
+      ['Miami', 'United States', 25.7617, -80.1918, 'Florida'],
+      ['Tampa', 'United States', 27.9506, -82.4572, 'Florida'],
+      ['Baltimore', 'United States', 39.2904, -76.6122, 'Maryland'],
+      ['San Antonio', 'United States', 29.4241, -98.4936, 'Texas'],
+      ['Austin', 'United States', 30.2672, -97.7431, 'Texas'],
+      ['Orlando', 'United States', 28.5383, -81.3792, 'Florida'],
+      ['Charlotte', 'United States', 35.2271, -80.8431, 'North Carolina'],
+      ['Nashville', 'United States', 36.1627, -86.7816, 'Tennessee'],
+      ['Jacksonville', 'United States', 30.3322, -81.6557, 'Florida'],
+      ['Oklahoma City', 'United States', 35.4676, -97.5164, 'Oklahoma'],
+      ['Memphis', 'United States', 35.1495, -90.049, 'Tennessee'],
+      ['Louisville', 'United States', 38.2527, -85.7585, 'Kentucky'],
+      ['New Orleans', 'United States', 29.9511, -90.0715, 'Louisiana'],
+      ['Raleigh', 'United States', 35.7796, -78.6382, 'North Carolina'],
+      ['Birmingham', 'United States', 33.5186, -86.8104, 'Alabama'],
+      ['Richmond', 'United States', 37.5407, -77.436, 'Virginia']
+    ],
+    'US West': [
+      ['Los Angeles', 'United States', 34.0522, -118.2437, 'California'],
+      ['San Francisco', 'United States', 37.7749, -122.4194, 'California'],
+      ['Phoenix', 'United States', 33.4484, -112.074, 'Arizona'],
+      ['Seattle', 'United States', 47.6062, -122.3321, 'Washington'],
+      ['San Diego', 'United States', 32.7157, -117.1611, 'California'],
+      ['Denver', 'United States', 39.7392, -104.9903, 'Colorado'],
+      ['San Jose', 'United States', 37.3382, -121.8863, 'California'],
+      ['Portland', 'United States', 45.5152, -122.6784, 'Oregon'],
+      ['Sacramento', 'United States', 38.5816, -121.4944, 'California'],
+      ['Las Vegas', 'United States', 36.1699, -115.1398, 'Nevada'],
+      ['Salt Lake City', 'United States', 40.7608, -111.891, 'Utah'],
+      ['Tucson', 'United States', 32.2226, -110.9747, 'Arizona'],
+      ['Fresno', 'United States', 36.7378, -119.7871, 'California'],
+      ['Albuquerque', 'United States', 35.0844, -106.6504, 'New Mexico'],
+      ['Honolulu', 'United States', 21.3099, -157.8581, 'Hawaii'],
+      ['Boise', 'United States', 43.615, -116.2023, 'Idaho'],
+      ['Spokane', 'United States', 47.6588, -117.426, 'Washington'],
+      ['Reno', 'United States', 39.5296, -119.8138, 'Nevada'],
+      ['Anchorage', 'United States', 61.2181, -149.9003, 'Alaska'],
+      ['Billings', 'United States', 45.7833, -108.5007, 'Montana']
+    ],
+    'Mexico': [
+      ['Mexico City', 'Mexico', 19.4326, -99.1332],
+      ['Guadalajara', 'Mexico', 20.6597, -103.3496],
+      ['Monterrey', 'Mexico', 25.6866, -100.3161],
+      ['Puebla', 'Mexico', 19.0414, -98.2063],
+      ['Toluca', 'Mexico', 19.2826, -99.6557],
+      ['Tijuana', 'Mexico', 32.5149, -117.0382],
+      ['León', 'Mexico', 21.125, -101.686],
+      ['Querétaro', 'Mexico', 20.5888, -100.3899],
+      ['Ciudad Juárez', 'Mexico', 31.6904, -106.4245],
+      ['Torreón', 'Mexico', 25.5428, -103.4068],
+      ['San Luis Potosí', 'Mexico', 22.1565, -100.9855],
+      ['Mérida', 'Mexico', 20.9674, -89.5926],
+      ['Aguascalientes', 'Mexico', 21.8853, -102.2916],
+      ['Chihuahua', 'Mexico', 28.632, -106.0691],
+      ['Mexicali', 'Mexico', 32.6245, -115.4523],
+      ['Hermosillo', 'Mexico', 29.0729, -110.9559],
+      ['Culiacán', 'Mexico', 24.8091, -107.394],
+      ['Veracruz', 'Mexico', 19.1738, -96.1342],
+      ['Acapulco', 'Mexico', 16.8531, -99.8237],
+      ['Cancún', 'Mexico', 21.1619, -86.8515]
+    ],
+    'Canada': [
+      ['Toronto', 'Canada', 43.6532, -79.3832, 'Ontario'],
+      ['Montreal', 'Canada', 45.5017, -73.5673, 'Quebec'],
+      ['Vancouver', 'Canada', 49.2827, -123.1207, 'British Columbia'],
+      ['Ottawa', 'Canada', 45.4215, -75.6972, 'Ontario'],
+      ['Calgary', 'Canada', 51.0447, -114.0719, 'Alberta'],
+      ['Edmonton', 'Canada', 53.5461, -113.4938, 'Alberta'],
+      ['Quebec City', 'Canada', 46.8139, -71.208, 'Quebec'],
+      ['Winnipeg', 'Canada', 49.8951, -97.1384, 'Manitoba'],
+      ['Hamilton', 'Canada', 43.2557, -79.8711, 'Ontario'],
+      ['Kitchener', 'Canada', 43.4516, -80.4925, 'Ontario'],
+      ['London', 'Canada', 42.9849, -81.2453, 'Ontario'],
+      ['Halifax', 'Canada', 44.6488, -63.5752, 'Nova Scotia'],
+      ['Windsor', 'Canada', 42.3149, -83.0364, 'Ontario'],
+      ['Victoria', 'Canada', 48.4284, -123.3656, 'British Columbia'],
+      ['Saskatoon', 'Canada', 52.1332, -106.67, 'Saskatchewan'],
+      ['Regina', 'Canada', 50.4452, -104.6189, 'Saskatchewan'],
+      ['Kelowna', 'Canada', 49.888, -119.496, 'British Columbia'],
+      ['St. John\'s', 'Canada', 47.5615, -52.7126, 'Newfoundland and Labrador'],
+      ['Moncton', 'Canada', 46.0878, -64.7782, 'New Brunswick'],
+      ['Charlottetown', 'Canada', 46.2382, -63.1311, 'Prince Edward Island']
+    ]
+  };
+
+  // What a closer list's round draws as land: the US's states (all, or a
+  // region's), or one country
+  const PIN_LAND = {
+    'United States': { states: null },
+    'US Northeast': { states: US_REGION_STATES['Northeast'] },
+    'US Midwest': { states: US_REGION_STATES['Midwest'] },
+    'US South': { states: US_REGION_STATES['South'] },
+    'US West': { states: US_REGION_STATES['West'] },
+    'Mexico': { country: 'Mexico' },
+    'Canada': { country: 'Canada' }
+  };
+
   // Card key -> region. The key is also the ?play= slug.
   const PIN_ROUNDS = {
     'pin-world': 'World',
@@ -3417,7 +3503,21 @@
     'pin-europe': 'Europe',
     'pin-north-america': 'North America',
     'pin-south-america': 'South America',
-    'pin-oceania': 'Oceania'
+    'pin-oceania': 'Oceania',
+    'pin-us': 'United States',
+    'pin-us-northeast': 'US Northeast',
+    'pin-us-midwest': 'US Midwest',
+    'pin-us-south': 'US South',
+    'pin-us-west': 'US West',
+    'pin-mexico': 'Mexico',
+    'pin-canada': 'Canada'
+  };
+
+  // Where the closer levels sit in the Library: under North America, and
+  // the US's regions under the US (see COLLECTIONS' groups)
+  const PIN_GROUPS = {
+    'pin-us': 'pin-na', 'pin-mexico': 'pin-na', 'pin-canada': 'pin-na',
+    'pin-us-northeast': 'pin-us', 'pin-us-midwest': 'pin-us', 'pin-us-south': 'pin-us', 'pin-us-west': 'pin-us'
   };
 
   const PIN_ROUND_SIZE = 20;
@@ -3431,24 +3531,46 @@
     return Math.round(100 * Math.exp(-(km - PIN_PERFECT_KM) / PIN_FALLOFF_KM));
   }
 
-  // Every city as { name, label, country, lat, lon, region }, keyed by
-  // name. label is the name as listed; name has the country added if an
-  // earlier city already has that name (see claimName).
+  // Every city as { name, label, country, area, lat, lon, region }, keyed
+  // by name. label is the name as listed; name has the state or country
+  // added if an earlier, different city already has that name (see
+  // claimName). area is the state or province, or null. region is the
+  // first list the city is on.
   const PIN_CITY_BY_NAME = new Map();
   (function () {
     const taken = new Set();
-    Object.keys(PIN_CITIES).forEach(region => {
-      PIN_CITIES[region].forEach(c => {
-        const label = c[0];
-        c[0] = claimName(taken, label, c[1]);
-        PIN_CITY_BY_NAME.set(c[0], { name: c[0], label: label, country: c[1], lat: c[2], lon: c[3], region: region });
-      });
-    });
+    const byLabel = new Map();    // label -> the cities listed under it
+    const add = (region, c) => {
+      const label = c[0];
+      const same = (byLabel.get(label) || []).find(city => city.country === c[1] &&
+        d3.geoDistance([city.lon, city.lat], [c[3], c[2]]) * 6371 < 50);
+      if (same) {
+        if (c[4] && !same.area) same.area = c[4];
+        c[0] = same.name;
+        return;
+      }
+      c[0] = claimName(taken, label, c[4] || c[1]);
+      const city = { name: c[0], label: label, country: c[1], area: c[4] || null, lat: c[2], lon: c[3], region: region };
+      PIN_CITY_BY_NAME.set(c[0], city);
+      byLabel.set(label, (byLabel.get(label) || []).concat([city]));
+    };
+    Object.keys(PIN_CITIES).forEach(region => PIN_CITIES[region].forEach(c => add(region, c)));
+    Object.keys(PIN_CLOSER).forEach(region => PIN_CLOSER[region].forEach(c => add(region, c)));
   })();
 
+  // A round's cities: one list, or for World the six continents' (the
+  // closer lists stay out, so the US doesn't crowd the draw)
   function pinCitiesFor(region) {
-    if (region === 'World') return Array.from(PIN_CITY_BY_NAME.values());
-    return (PIN_CITIES[region] || []).map(c => PIN_CITY_BY_NAME.get(c[0]));
+    if (region === 'World') return [].concat.apply([], Object.keys(PIN_CITIES).map(r => pinCitiesFor(r)));
+    const list = PIN_CITIES[region] || PIN_CLOSER[region] || [];
+    return list.map(c => PIN_CITY_BY_NAME.get(c[0]));
+  }
+
+  // What the prompt card says under a city's name: "Ohio, US",
+  // "Ontario, Canada", "Mexico"
+  function pinCityWhere(city) {
+    if (!city.area) return city.country;
+    return city.area + ', ' + (city.country === 'United States' ? 'US' : city.country);
   }
 
   /* =========================================================
@@ -3745,12 +3867,6 @@
       dataset: 'us',
       label: () => 'US States → Capitals',
     },
-    'us-city': {
-      dataset: 'us',
-      // Region (Northeast / Midwest / South / West) is supplied as the
-      // continent label at startGame time, so use it directly in records.
-      label: (region) => (region || 'US') + ' Cities',
-    },
     'city-pin': {
       dataset: 'world',
       // currentContinent is the region ('Europe', 'World', ...)
@@ -3843,9 +3959,6 @@
     usFeatureByCanonical: new Map(),
     usLoaded: false,
     usLoading: null,         // promise while loading
-    // Map of city name -> state name, rebuilt per round in us-city mode
-    // so the prompt can show "Burlington, Vermont" to disambiguate.
-    cityStateByName: null,
 
     // Province mode: one store per country, lazy-loaded on first play
     // ({ features, canonicalByFeature, featureByCanonical }), plus the
@@ -4140,7 +4253,7 @@
 
   const COLLECTIONS = [
     { key: 'world', icon: 'globe', title: 'World & Continents', desc: 'Find every country on the globe' },
-    { key: 'us', icon: 'star', title: 'United States', desc: 'States, capitals and cities' },
+    { key: 'us', icon: 'star', title: 'United States', desc: 'States and capitals' },
     { key: 'provinces', icon: 'layers', title: 'Provinces & States', desc: 'The inner divisions of Canada, China, India and Russia' },
     // Two sets of seven levels; the switch in its header shows one set at a time
     {
@@ -4149,7 +4262,12 @@
     },
     { key: 'flags', icon: 'flag', title: 'Flags', desc: 'A flag is shown, and you find its country' },
     { key: 'name', icon: 'type', title: 'Name It', desc: 'A country is shown, and you type its name' },
-    { key: 'pins', icon: 'pin', title: 'Pin the City', desc: 'A blank map, a city name, and a pin' }
+    { key: 'pins', icon: 'pin', title: 'Pin the City', desc: 'A blank map, a city name, and a pin',
+      // Levels with a group are drawn under its heading, after the rest
+      groups: [
+        { key: 'pin-na', title: 'North America, closer in' },
+        { key: 'pin-us', title: 'The United States by region' }
+      ] }
   ];
 
   // Canonical names of the countries asked for in one continent, or in all
@@ -4182,9 +4300,6 @@
     return nameLists.get(key).slice();
   }
 
-  function usCityNames(region) {
-    return (US_CITIES_BY_REGION[region] || []).map(c => c.name);
-  }
 
   // Display names of the provinces a round asks for; [] until that
   // country's map has loaded
@@ -4219,15 +4334,6 @@
       collection: 'us', arg: def.key, mode: def.key,
       names: () => US_STATE_NAMES.slice()
     })),
-    Object.keys(US_CITY_REGION_KEYS).map(key => {
-      const region = US_CITY_REGION_KEYS[key];
-      return {
-        key: key, collection: 'us', title: 'Cities: ' + region,
-        arg: key, mode: 'us-city', skill: 'us-city', noun: 'cities',
-        available: usCityNames(region).length > 0,
-        names: () => usCityNames(region)
-      };
-    }),
     Object.keys(PROVINCE_ROUNDS).map(key => {
       const round = PROVINCE_ROUNDS[key];
       const country = PROVINCE_COUNTRIES[round.country];
@@ -4260,17 +4366,21 @@
       }
       return level;
     }),
-    // A World round draws 20 of these; a continent round asks them all.
-    // A continent has a Learn ladder (all 120 would be too long a one).
-    Object.keys(PIN_ROUNDS).map(key => ({
-      key: key, collection: 'pins', title: PIN_ROUNDS[key],
-      arg: key, mode: 'city-pin', skill: 'city-pin', noun: 'cities',
-      learn: PIN_ROUNDS[key] !== 'World',
-      names: () => pinCitiesFor(PIN_ROUNDS[key]).map(c => c.name)
-    }))
+    // A World round draws 20 of these; any other round asks its list's 20.
+    // Each list has a Learn ladder (all 120 would be too long a one).
+    Object.keys(PIN_ROUNDS).map(key => {
+      const region = PIN_ROUNDS[key];
+      const us = !!PIN_LAND[region] && 'states' in PIN_LAND[region];
+      return Object.assign({
+        key: key, collection: 'pins', group: PIN_GROUPS[key] || null, title: region,
+        arg: key, mode: 'city-pin', skill: 'city-pin', noun: 'cities',
+        learn: region !== 'World',
+        names: () => pinCitiesFor(region).map(c => c.name)
+      }, us ? { ready: () => state.usLoaded, load: () => loadUsStatesData() } : null);
+    })
   ).map(level => {
     const defaults = {
-      variant: null, available: true, why: null, learn: false,
+      variant: null, group: null, available: true, why: null, learn: false,
       ready: () => true, load: () => Promise.resolve(), count: () => level.names().length
     };
     Object.keys(defaults).forEach(field => { if (!(field in level)) level[field] = defaults[field]; });
@@ -4890,9 +5000,9 @@
   // country is outlined in Uncharted too, the one shape on the map.
   const MODE_DIFFICULTY_DESCS = {
     'city-pin': {
-      normal: 'Country borders drawn, no names',
+      normal: 'A chart with borders drawn (state lines on the US levels), no names',
       hard: 'No borders — just coastlines and your memory',
-      uncharted: 'Satellite only, no borders'
+      uncharted: 'Satellite only, no borders, no names'
     },
     'capital-pick': {
       normal: 'Countries you have answered stay marked on the map',
@@ -4909,10 +5019,33 @@
   // Shown beside the map and difficulty controls where the globe is drawn without WebGL
   const NO_IMAGERY_NOTE = 'Satellite and Uncharted need WebGL, which this browser isn’t providing.';
 
-  // Difficulty picker. bests (optional): difficulty -> a line shown under its label.
-  function renderDifficultySeg(extraClass, bests) {
-    return '<div class="seg' + (extraClass ? ' ' + extraClass : '') + '" role="radiogroup" aria-label="Difficulty">' +
-      Object.keys(DIFFICULTY_INFO).map(key =>
+  // Pin the City has two difficulties: Normal (borders drawn) and
+  // Uncharted (satellite, no borders); there Hard and Uncharted were alike.
+  // A saved Hard plays as Uncharted, except where the globe shows no
+  // imagery: there Hard stands in for Uncharted, as in every mode.
+  function pinDifficulties() {
+    return ['normal', imageryAvailable() ? 'uncharted' : 'hard'];
+  }
+
+  function pinDifficulty(d) {
+    return d === 'hard' && imageryAvailable() ? 'uncharted' : d;
+  }
+
+  // The difficulties a mode offers, and the one a round of it plays at
+  function modeDifficulties(mode) {
+    return mode === 'city-pin' ? pinDifficulties() : Object.keys(DIFFICULTY_INFO);
+  }
+
+  function modeDifficulty(mode, d) {
+    return mode === 'city-pin' ? pinDifficulty(d) : d;
+  }
+
+  // Difficulty picker. bests (optional): difficulty -> a line shown under
+  // its label. mode (optional): offer only that mode's difficulties.
+  function renderDifficultySeg(extraClass, bests, mode) {
+    return '<div class="seg' + (extraClass ? ' ' + extraClass : '') + '" role="radiogroup" aria-label="Difficulty"' +
+        (mode ? ' data-mode="' + mode + '"' : '') + '>' +
+      (mode ? modeDifficulties(mode) : Object.keys(DIFFICULTY_INFO)).map(key =>
         '<button type="button" role="radio" data-action="set-difficulty" data-value="' + key + '">' +
           '<span>' + DIFFICULTY_INFO[key].label + '</span>' +
           (bests ? '<small>' + (bests[key] || 'No best yet') + '</small>' : '') +
@@ -4947,7 +5080,8 @@
       btn.tabIndex = on ? 0 : -1;
     };
     document.querySelectorAll('[data-action="set-difficulty"]').forEach(btn => {
-      mark(btn, btn.dataset.value === state.difficulty);
+      const seg = btn.closest('[data-mode]');
+      mark(btn, btn.dataset.value === (seg ? modeDifficulty(seg.dataset.mode, state.difficulty) : state.difficulty));
       btn.disabled = !imagery && btn.dataset.value === 'uncharted';
     });
     document.querySelectorAll('[data-action="set-map"]').forEach(btn => {
@@ -4959,8 +5093,8 @@
     document.querySelectorAll('[data-imagery-note]').forEach(el => { el.hidden = imagery; });
     document.querySelectorAll('[data-difficulty-note]').forEach(el => {
       const descs = MODE_DIFFICULTY_DESCS[el.dataset.difficultyNote];
-      el.innerHTML = '<b>' + DIFFICULTY_INFO[state.difficulty].label + '</b> · ' +
-        (descs ? descs[state.difficulty] : DIFFICULTY_INFO[state.difficulty].desc);
+      const d = modeDifficulty(el.dataset.difficultyNote, state.difficulty);
+      el.innerHTML = '<b>' + DIFFICULTY_INFO[d].label + '</b> · ' + (descs ? descs[d] : DIFFICULTY_INFO[d].desc);
     });
     document.querySelectorAll('[data-map-note]').forEach(el => { el.hidden = !uncharted; });
   }
@@ -5036,9 +5170,10 @@
     let meta = levelCountText(level);
     let best = '';
     if (level.mode === 'city-pin') {
-      const stats = levelPinStats(level, state.difficulty);
+      const d = pinDifficulty(state.difficulty);
+      const stats = levelPinStats(level, d);
       if (stats.games && stats.recentKm != null) meta += ' · avg ' + formatKm(stats.recentKm);
-      if (stats.games) best = '<em>Best</em>' + levelBestText(level, state.difficulty);
+      if (stats.games) best = '<em>Best</em>' + levelBestText(level, d);
     } else {
       const rec = levelRecord(level, state.difficulty);
       if (rec && rec.bestAccuracy) {
@@ -5095,10 +5230,23 @@
       // Mastery is the whole collection's; the cards are the set its switch has on show
       const sum = addSummaries(skillSummaries(all));
       const variant = collectionVariant(collection);
-      const levels = all.filter(level => !variant || level.variant === variant);
+      const shown = all.filter(level => !variant || level.variant === variant);
+      const levels = shown.filter(level => !level.group);
       // Seven cards sit as a wide lead plus two rows of three; six as two rows of three
       const lead = levels.length % 4 === 3;
       const three = !lead && levels.length % 3 === 0 && levels.length % 4 !== 0;
+      // A group's cards follow under its own heading, in rows of three or four
+      const groups = (collection.groups || []).map(group => {
+        const cards = shown.filter(level => level.group === group.key);
+        if (!cards.length) return '';
+        const id = 'group-' + group.key;
+        return '<section class="levels-group" aria-labelledby="' + id + '">' +
+          '<h4 class="levels-group-title eyebrow" id="' + id + '">' + escapeHtml(group.title) + '</h4>' +
+          '<div class="levels' + (cards.length % 3 === 0 && cards.length % 4 !== 0 ? ' levels--three' : '') + '">' +
+            cards.map(level => renderLevelCard(level, false)).join('') +
+          '</div>' +
+        '</section>';
+      }).join('');
       const way = !variant ? '' :
         '<div class="seg collection-way" role="radiogroup" aria-label="Which way round">' +
           collection.variants.map(v =>
@@ -5119,6 +5267,7 @@
         '<div class="levels' + (three ? ' levels--three' : '') + '">' +
           levels.map((level, i) => renderLevelCard(level, lead && i === 0)).join('') +
         '</div>' +
+        groups +
       '</section>';
     }).join('');
 
@@ -5267,7 +5416,6 @@
     'us-state': 'find each on the map',
     'us-capital-to-state': 'a capital is named, find its state',
     'us-state-to-capital': 'a state is shown, pick its capital',
-    'us-city': 'find each city on the map',
     'city-pin': 'drop a pin, score by how close you land',
     'province': 'find each on the map',
     'capital-pick': 'a country is shown, pick its capital',
@@ -5319,7 +5467,7 @@
   // into it. Resolves when the data is in.
   function prepareLevelMap(level) {
     const country = level.mode === 'province' ? PROVINCE_ROUNDS[level.arg].country : null;
-    const loading = GAME_MODES[level.mode].dataset === 'us' ? loadUsStatesData()
+    const loading = roundDataset(level.mode, resolveGameTarget(level.arg).region) === 'us' ? loadUsStatesData()
       : country ? loadProvinceData(country) : state.worldLoading;
     return loading.then(() => {
       const onView = VIEWS.some(view => view.screen === document.body.dataset.screen);
@@ -5372,7 +5520,7 @@
     let rows = '';
     let games = 0;
     let last = 0;
-    Object.keys(DIFFICULTY_INFO).forEach(d => {
+    modeDifficulties(level.mode).forEach(d => {
       let cells;
       if (pin) {
         const stats = levelPinStats(level, d);
@@ -5392,7 +5540,7 @@
             (rec.bestTime ? formatTimeSeconds(rec.bestTime.value) : dash) + '</td><td>' + rec.bestAccuracy.pct + '%</td><td>' + (rec.gamesPlayed || 0) + '</td>'
           : null;
       }
-      rows += '<tr class="' + (d === state.difficulty ? 'is-current' : '') + (cells ? '' : ' is-empty') + '">' +
+      rows += '<tr class="' + (d === modeDifficulty(level.mode, state.difficulty) ? 'is-current' : '') + (cells ? '' : ' is-empty') + '">' +
         '<th scope="row">' + DIFFICULTY_INFO[d].label + '</th>' +
         (cells || '<td>' + dash + '</td><td>' + dash + '</td><td>' + dash + '</td><td>0</td>') + '</tr>';
     });
@@ -5485,7 +5633,7 @@
     const ways = sheetWays(level);
     if (!ways.some(way => way.key === sheet.way)) sheet.way = 'play';
     const bests = {};
-    Object.keys(DIFFICULTY_INFO).forEach(d => { bests[d] = levelBestText(level, d); });
+    modeDifficulties(level.mode).forEach(d => { bests[d] = levelBestText(level, d); });
     const ladder = level.learn ? getLearnProgress(level.key) : null;
 
     document.getElementById('sheet-play').innerHTML =
@@ -5506,7 +5654,7 @@
       '<div class="sheet-options">' +
         '<div class="option">' +
           '<p class="eyebrow">Difficulty</p>' +
-          renderDifficultySeg('seg--block seg--rich', bests) +
+          renderDifficultySeg('seg--block seg--rich', bests, level.mode) +
           '<p class="option-note" data-difficulty-note="' + level.mode + '"></p>' +
         '</div>' +
         '<div class="option">' +
@@ -5898,7 +6046,7 @@
       if (country) return country.name;
     }
     const named = {
-      'country': 'Countries', 'us-state': 'US states', 'us-capital': 'US capitals', 'us-city': 'US cities',
+      'country': 'Countries', 'us-state': 'US states', 'us-capital': 'US capitals',
       'capital': 'World capitals', 'flag': 'Flags', 'country-name': 'Country names'
     };
     if (named[skill]) return named[skill];
@@ -6167,12 +6315,6 @@
         regionOrMode === 'us-state-to-capital') {
       return { mode: regionOrMode, region: GAME_MODES[regionOrMode].label() };
     }
-    if (US_CITY_REGION_KEYS[regionOrMode]) {
-      // Cities mode: the button id like 'northeast-cities' maps to a region
-      // label like 'Northeast'. The label drives queue selection AND becomes
-      // currentContinent so the records key stays per-region.
-      return { mode: 'us-city', region: US_CITY_REGION_KEYS[regionOrMode] };
-    }
     if (PIN_ROUNDS[regionOrMode]) {
       return { mode: 'city-pin', region: PIN_ROUNDS[regionOrMode] };
     }
@@ -6187,7 +6329,7 @@
 
   // Plural noun for what a mode asks you to find ("Countries", "States", ...)
   function targetNoun(mode, region) {
-    if (mode === 'us-city' || mode === 'city-pin') return 'Cities';
+    if (mode === 'city-pin') return 'Cities';
     if (QUIZ_KINDS[mode]) return capitalize(QUIZ_KINDS[mode].noun);
     if (mode === 'province') return PROVINCE_COUNTRIES[PROVINCE_ROUNDS[region].country].noun;
     return GAME_MODES[mode].dataset === 'us' ? 'States' : 'Countries';
@@ -6227,7 +6369,7 @@
     state.dailyReplay = opts && opts.dailyReplay ? { dateKey: opts.dailyReplay } : null;
 
     state.gameMode = mode;
-    state.activeDataset = GAME_MODES[mode].dataset;
+    state.activeDataset = roundDataset(mode, region);
     state.currentContinent = region;
     state.currentProvinceRound = mode === 'province' ? region : null;
 
@@ -6289,6 +6431,9 @@
     // before the round is laid out on it
     leaveExplore();
     applyImagerySupport();
+    // The round plays at its mode's difficulty (a saved Hard is Uncharted in
+    // Pin the City); the saved choice comes back with the next view
+    setDifficulty(modeDifficulty(mode, savedDifficulty()));
 
     state.correct = 0;
     state.wrong = 0;
@@ -6318,31 +6463,24 @@
       const dailyNames = generateDailyPuzzle(dateKey);
       // Order matters for the daily puzzle - we want the easy→hard ramp
       state.queue = dailyNames.slice();
-    } else if (mode === 'us-city') {
-      // City mode: state polygons in the region are visible as the "land
-      // beneath" but aren't click targets — the queue is city names, and
-      // clicks resolve against city dots instead of country polygons.
-      const regionStates = US_REGION_STATES[region] || [];
-      const regionStateSet = new Set(regionStates);
-      state.eligibleFeatures = state.usFeatures.filter(f => {
-        const name = state.usCanonicalByFeature.get(featureKey(f));
-        return regionStateSet.has(name);
-      });
-      const cities = US_CITIES_BY_REGION[region] || [];
-      // Build a city -> state lookup so the prompt can show
-      // "Burlington, Vermont" — disambiguates same-name cities (Portland
-      // OR vs ME, Springfield MA vs MO, etc.) and gives the player
-      // geographic context as part of the question.
-      state.cityStateByName = new Map();
-      cities.forEach(c => state.cityStateByName.set(c.name, c.state));
-      state.queue = shuffle(usCityNames(region));
     } else if (mode === 'city-pin') {
       // Countries are only scenery here (the whole map takes pins); the
-      // continent's countries are drawn as land, the rest grayed out.
-      state.eligibleFeatures = state.allFeatures.filter(f => {
-        const continent = state.continentByFeature.get(featureKey(f));
-        return region === 'World' ? !!continent : continent === region;
-      });
+      // round's own land is drawn as land, the rest grayed out: the
+      // continent's countries, one country, or US states (with their lines)
+      const land = PIN_LAND[region];
+      if (land && land.country) {
+        state.eligibleFeatures = state.allFeatures.filter(f => state.canonicalByFeature.get(featureKey(f)) === land.country);
+      } else if (land) {
+        state.eligibleFeatures = state.usFeatures.filter(f => {
+          const name = state.usCanonicalByFeature.get(featureKey(f));
+          return land.states ? land.states.indexOf(name) !== -1 : US_STATE_SET.has(name);
+        });
+      } else {
+        state.eligibleFeatures = state.allFeatures.filter(f => {
+          const continent = state.continentByFeature.get(featureKey(f));
+          return region === 'World' ? !!continent : continent === region;
+        });
+      }
       state.queue = shuffle(pinCitiesFor(region).map(c => c.name)).slice(0, PIN_ROUND_SIZE);
       // failed: a Learn quiz's pin landed too far (see pinLearnReveal)
       state.pin = { phase: 'aim', guess: null, results: [], back: null, failed: false };
@@ -6449,6 +6587,13 @@
     }, 0);
   }
 
+  // The map a round is played on: its mode's, but the US's states for the
+  // US levels of Pin the City
+  function roundDataset(mode, region) {
+    if (mode === 'city-pin' && PIN_LAND[region] && 'states' in PIN_LAND[region]) return 'us';
+    return GAME_MODES[mode].dataset;
+  }
+
   // Back to the menu with a word of explanation, for a level that can't
   // be played (level is null when the name matched none)
   function refuseLevel(level) {
@@ -6549,7 +6694,6 @@
     // Hard: no borders on the chart (Uncharted's imagery has none anyway)
     screen.classList.toggle('pin-hard', pin && state.difficulty === 'hard');
     screen.classList.toggle('learn-mode', learn);
-    screen.classList.toggle('city-mode', mode === 'us-city');
     screen.classList.toggle('name-mode', mode === 'name-it');
 
     document.getElementById('region-tag').textContent = mode === 'daily-five'
@@ -6679,15 +6823,7 @@
 
   function isEligible(feature) {
     if (state.activeDataset === 'us') {
-      const name = state.usCanonicalByFeature.get(featureKey(feature));
-      if (state.gameMode === 'us-city') {
-        // In cities mode, only states inside the current region are
-        // foreground "land"; the rest are grayed-out background so the
-        // regional zoom is unambiguous.
-        const regionStates = US_REGION_STATES[state.currentContinent];
-        return regionStates ? regionStates.indexOf(name) !== -1 : false;
-      }
-      return US_STATE_SET.has(name);
+      return US_STATE_SET.has(state.usCanonicalByFeature.get(featureKey(feature)));
     }
     if (state.activeDataset === 'province') {
       // Whole-country rounds quiz everything; Russia's rounds quiz one
@@ -6727,21 +6863,11 @@
         ? 'Level ' + state.learn.level + ' of ' + state.learn.order.length + ' · pin it'
         : 'Pin the city', city.label);
       state.currentPromptText = city.name;
-      document.getElementById('prompt-note').textContent = city.country;
+      document.getElementById('prompt-note').textContent = pinCityWhere(city);
       state.pin.phase = 'aim';
       state.pin.guess = null;
       restorePinView();
       setPinButton('Drop pin', true);
-    } else if (mode === 'us-city') {
-      // "City, State" tells same-name cities apart and places the city as
-      // part of the question. The dot lookup still goes by the city name.
-      const cityState = state.cityStateByName
-        ? state.cityStateByName.get(state.current)
-        : null;
-      // A name that already carries its state (see claimName) is shown as it is
-      setPrompt('Find the city', cityState && !state.current.endsWith(', ' + cityState)
-        ? state.current + ', ' + cityState
-        : state.current);
     } else if (mode === 'us-capital-to-state') {
       // The quiz target is a state name; the prompt shows its capital
       setPrompt('Which state’s capital is', US_CAPITALS[state.current]);
@@ -7143,56 +7269,6 @@
     }, 2600);
   }
 
-  // An answer given on a city's dot (US cities)
-  function answerCity(clickedName) {
-    if (clickedName === state.current) {
-      const pointsEarned = state.attempts === 0 ? 2 : 1;
-      scoreAnswer(pointsEarned);
-      if (!state.hardMode) map.dotMarks.set(clickedName, foundMark(pointsEarned));
-      flashDot(clickedName, 'good', 900);
-      const pointsLabel = pointsEarned === 2 ? '+2 pts' : '+1 pt';
-      showToast('correct', 'Well done — <em>' + clickedName + '</em> · ' + pointsLabel);
-      updateStats();
-      flashScore();
-      roundTimeout(nextCountry, 900);
-    } else {
-      state.attempts++;
-      state.picks.push(clickedName);
-      flashDot(clickedName, 'bad', 700);
-      shakePrompt();
-
-      if (state.attempts >= 2) {
-        scoreAnswer(0);
-        revealMissedCity(state.current);
-      } else {
-        setPromptTry(true);
-        showToast('wrong', 'Not quite — that’s <em>' + clickedName + '</em>');
-      }
-    }
-  }
-
-  // Shows a missed city: its dot in gold, rings pulsing on it, the globe
-  // turned to it; then on to the next question
-  function revealMissedCity(cityName) {
-    const dot = map.dots.find(d => d.name === cityName);
-    showToast('wrong', 'Not quite — this is <em>' + cityName + '</em>');
-    if (!dot) {
-      roundTimeout(nextCountry, 1800);
-      return;
-    }
-    updateStats();
-    flashDot(cityName, 'reveal', 2600);
-    map.reveal = { lonlat: dot.lonlat, start: performance.now() };
-    map.globe.animate(2750);
-    bringIntoView(dot.lonlat);
-
-    roundTimeout(() => {
-      if (!state.hardMode) map.dotMarks.set(cityName, 'missed');
-      map.globe.invalidate();
-      nextCountry();
-    }, 2600);
-  }
-
   function handleSkip() {
     if (state.interactionLocked) return;
     if (!state.current) return;
@@ -7211,14 +7287,6 @@
       });
     }
     if (state.gameMode === 'name-it') showTypedAnswer('is-missed');
-
-    // City mode has no polygon for the missed answer — reveal the dot
-    // and pulse a ring at its coords instead.
-    if (state.gameMode === 'us-city') {
-      revealMissedCity(state.current);
-      updateStats();
-      return;
-    }
 
     const targetFeature = activeFeatureByCanonical().get(state.current);
     if (targetFeature) {
@@ -7740,10 +7808,6 @@
     promptKey: null,       // the feature the question is about (States → Capitals)
     outlines: [],          // { feature, kind, until }: shapes drawn over the map
     reveal: null,          // { lonlat, start }: rings pulsing where a missed answer is
-    dots: [],              // US cities: { name, lonlat } for each dot of the round
-    dotMarks: new Map(),   // city name -> 'found' | 'second' | 'missed'
-    dotShown: new Map(),   // city name -> { style, until }: an answer's flash, or the reveal
-    dotHover: null,        // name of the dot under the mouse
     labels: [],            // Learn: the names laid out over the provinces being studied
     home: null,            // the view the round opened on
     homeStale: false,      // the window has changed shape since that view was fitted (see refitMapSoon)
@@ -7781,8 +7845,6 @@
   const US_FRAME = [-125, -66.5, 24, 49.5];
   const MAP_LAYERS = ['world', 'us', 'prov'];   // bottom to top
   const DATASET_LAYER = { world: 'world', us: 'us', province: 'prov' };
-  const CITY_DOT_RADIUS = 6;                 // px, at every zoom
-  const CITY_DOT_APART = 10;                 // px: dots are drawn at least this far apart, centre to centre
   const PROMPT_MIN_PX = 40;                  // a country a question shows is drawn at least this wide
   const HUD_CLEAR_PX = 60;                   // ...and this much of it, round its anchor, is kept out from under the HUD
 
@@ -7822,12 +7884,10 @@
         document.getElementById('explore-globe').style.setProperty('--globe-cursor', hit && isCountryKey(hit.key) ? 'pointer' : '');
         return;
       }
-      if (state.gameMode === 'us-city') return;     // the dots have the cursor there (see onMapMove)
       // A hand over what can be picked; in Uncharted that would give the shapes away
       const pick = !!hit && hit.layerId === map.layer && state.difficulty !== 'uncharted' && canPick(hit.key);
       host.style.setProperty('--globe-cursor', pick ? 'pointer' : '');
     });
-    g.on('move', onMapMove);
     // More room between provinces once a zoom has settled: lay the names out again
     g.on('settle', placeLearnLabels);
     // A lost WebGL context that does not come back leaves the Canvas 2D
@@ -7959,7 +8019,7 @@
 
   // True when answers to the round in play are given by tapping its map's shapes
   function answersOnShapes() {
-    return state.gameMode !== 'us-city' && state.gameMode !== 'name-it' && !answersByChoice() && !state.pin;
+    return state.gameMode !== 'name-it' && !answersByChoice() && !state.pin;
   }
 
   // True when a tap on this feature would count as an answer
@@ -7979,12 +8039,6 @@
     map.outlines = [];
     map.reveal = null;
     map.labels = [];
-    map.dots = state.gameMode === 'us-city'
-      ? (US_CITIES_BY_REGION[state.currentContinent] || []).map(c => ({ name: c.name, lonlat: c.coords }))
-      : [];
-    map.dotMarks.clear();
-    map.dotShown.clear();
-    map.dotHover = null;
     // The round's own map takes the taps; the world stays under it as scenery
     const onShapes = answersOnShapes();
     MAP_LAYERS.forEach(id => g.updateLayer(id, {
@@ -8023,11 +8077,10 @@
     return map.blocked.some(b => x + r > b.left && x - r < b.right && y + r > b.top && y - r < b.bottom);
   }
 
-  // Where each thing the round asks for is: the places to tap, the dots,
-  // or the cities to pin
+  // Where each thing the round asks for is: the places to tap, or the
+  // cities to pin
   function roundSpots() {
     if (state.pin) return pinCitiesFor(state.currentContinent).map(c => [c.lon, c.lat]);
-    if (state.gameMode === 'us-city') return map.dots.map(dot => dot.lonlat);
     const spots = [];
     map.eligible.forEach(key => {
       const at = map.globe.anchor(map.layer, key);
@@ -8121,7 +8174,7 @@
   // What the round's opening view should hold, as GeoJSON; null for the whole globe
   function roundFrame() {
     if (state.pin) return state.currentContinent === 'World' ? null : pinFitGeometry(state.currentContinent);
-    if (state.gameMode === 'us-city' || state.activeDataset === 'province') {
+    if (state.activeDataset === 'province') {
       return { type: 'FeatureCollection', features: state.eligibleFeatures };
     }
     if (state.activeDataset === 'us') return boxOutline(US_FRAME);
@@ -8246,12 +8299,6 @@
     if (state.interactionLocked || !state.current) return;
     // A finger is less exact than a mouse: tiny places take a tap from further off
     const touch = !!e.originalEvent && e.originalEvent.pointerType !== 'mouse';
-    if (state.gameMode === 'us-city') {
-      // The nearest dot within reach that has not been answered takes the tap
-      const dot = dotNear(e.x, e.y, touch ? 20 : 12, true);
-      if (dot) answerCity(dot.name);
-      return;
-    }
     if (!answersOnShapes()) return;
     const hit = map.globe.featureAt(e.x, e.y, {
       tolerance: touch ? 20 : 12,
@@ -8260,61 +8307,6 @@
     // Land that is not part of the round and places already answered take no answers
     if (!hit || hit.layerId !== map.layer || !map.eligible.has(hit.key) || map.marks.has(hit.key)) return;
     answerFeature(hit.key);
-  }
-
-  // Where each dot of the round is drawn, in host px: [{ dot, x, y,
-  // visible }]. That is at its city, or a few px off it where two cities
-  // would be drawn nearly on top of each other (New York and Jersey City at
-  // the opening view): those are moved apart, so that each can be seen and
-  // tapped. Zoomed in, every dot is on its city.
-  function dotPoints() {
-    const p = { x: 0, y: 0, visible: false, z: 0 };
-    const points = map.dots.map(dot => {
-      map.globe.project(dot.lonlat, p);
-      return { dot: dot, x: p.x, y: p.y, visible: p.visible };
-    });
-    for (let pass = 0; pass < 6; pass++) {
-      let crowded = false;
-      for (let i = 0; i < points.length; i++) {
-        for (let j = i + 1; j < points.length; j++) {
-          const a = points[i], b = points[j];
-          if (!a.visible || !b.visible) continue;
-          let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
-          if (d >= CITY_DOT_APART) continue;
-          // Two on the very same spot part sideways
-          if (d < 0.01) { dx = 1; dy = 0; d = 1; }
-          const push = (CITY_DOT_APART - Math.hypot(b.x - a.x, b.y - a.y)) / 2 + 0.01;
-          a.x -= dx / d * push; a.y -= dy / d * push;
-          b.x += dx / d * push; b.y += dy / d * push;
-          crowded = true;
-        }
-      }
-      if (!crowded) break;
-    }
-    return points;
-  }
-
-  // The city dot nearest to a point of the host, if one is within reach
-  // px; with `open`, the nearest that has yet to be answered
-  function dotNear(x, y, reach, open) {
-    let best = null, bestD = reach;
-    dotPoints().forEach(at => {
-      if (!at.visible || (open && map.dotMarks.has(at.dot.name))) return;
-      const d = Math.hypot(at.x - x, at.y - y);
-      if (d <= bestD) { best = at.dot; bestD = d; }
-    });
-    return best;
-  }
-
-  // The mouse moved over the globe without a button down: the dot under it, if any
-  function onMapMove(e) {
-    if (explore.on || state.gameMode !== 'us-city') return;
-    const dot = dotNear(e.x, e.y, CITY_DOT_RADIUS + 2, true);
-    const name = dot && !state.interactionLocked ? dot.name : null;
-    if (name === map.dotHover) return;
-    map.dotHover = name;
-    document.getElementById('globe-host').style.setProperty('--globe-cursor', name ? 'pointer' : '');
-    map.globe.invalidate();
   }
 
   // Shows the state or country the question is about, in view: tinted and
@@ -8393,51 +8385,9 @@
         g.draw.outline(ctx, line.feature, { stroke: map.ink.border, width: 1.6 });
       }
     });
-    drawCityDots(ctx, o.time);
     drawLearnLabels(ctx);
     drawPins(ctx);
     drawRevealRings(ctx, o.time, still);
-  }
-
-  // US cities: a dot each, the same size at every zoom, in the colour of its state of play
-  function drawCityDots(ctx, now) {
-    if (!map.dots.length) return;
-    const ink = map.ink;
-    map.dots.forEach(dot => {
-      const shown = map.dotShown.get(dot.name);
-      if (shown && shown.until <= now) map.dotShown.delete(dot.name);
-    });
-    // Unanswered dots first, answered ones over them, and the one an
-    // answer has just lit on top: a mark is never hidden by a plain dot
-    const rank = dot => (map.dotShown.has(dot.name) ? 2 : map.dotMarks.has(dot.name) ? 1 : 0);
-    const points = dotPoints().filter(at => at.visible).sort((a, b) => rank(a.dot) - rank(b.dot));
-    points.forEach(p => {
-      const dot = p.dot;
-      const shown = map.dotShown.get(dot.name);
-      const mark = map.dotMarks.get(dot.name);
-      let fill = ink.label, stroke = ink.halo;
-      if (shown) {
-        fill = shown.style === 'good' ? ink.hit : shown.style === 'bad' ? ink.wrong : ink.select;
-        if (shown.style === 'reveal') stroke = ink.label;
-      } else if (mark) {
-        fill = mark === 'found' ? ink.good : mark === 'second' ? ink.second : ink.bad;
-      } else if (dot.name === map.dotHover) {
-        fill = ink.select;
-      }
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, CITY_DOT_RADIUS, 0, 2 * Math.PI);
-      ctx.fillStyle = fill;
-      ctx.fill();
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = stroke;
-      ctx.stroke();
-    });
-  }
-
-  // Shows a city's dot in an answer's colour ('good' or 'bad'), or as the revealed answer, for ms
-  function flashDot(name, style, ms) {
-    map.dotShown.set(name, { style: style, until: performance.now() + ms });
-    map.globe.animate(ms + 50);
   }
 
   // Two rings spreading from a missed answer, round a dot that marks the spot
@@ -13999,7 +13949,6 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
    *   country              The World, each continent, the Daily Five
    *   us-state             States
    *   us-capital           States → Capitals and Capitals → States (item = the state)
-   *   us-city              the four Cities levels
    *   province:<country>   that country's rounds
    *   city-pin             Pin the City
    *   capital              both kinds of Capitals level (item = the country)
@@ -14294,7 +14243,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
     showToast(pts >= 50 ? 'correct' : 'wrong', msg);
     if (pts > 0) flashScore();
     // The card keeps the miss and the points in view until the next city
-    document.getElementById('prompt-note').innerHTML = escapeHtml(city.country) + ' · ' + (guess
+    document.getElementById('prompt-note').innerHTML = escapeHtml(pinCityWhere(city)) + ' · ' + (guess
       ? '<b>' + formatKm(km) + ' off</b> · +' + pts + (pts === 1 ? ' point' : ' points')
       : '<b>skipped</b>');
 
@@ -14323,7 +14272,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
     showToast(hit ? 'correct' : 'wrong', !guess ? name + ' — here it is'
       : hit ? name + ' · ' + formatKm(km) + ' off — within ' + pinLearnReach()
       : name + ' · ' + formatKm(km) + ' off — it needs to be within ' + pinLearnReach());
-    document.getElementById('prompt-note').innerHTML = escapeHtml(city.country) + ' · ' + (guess
+    document.getElementById('prompt-note').innerHTML = escapeHtml(pinCityWhere(city)) + ' · ' + (guess
       ? '<b>' + formatKm(km) + ' off</b> · ' + (hit ? 'found' : 'too far')
       : '<b>skipped</b>');
 
@@ -14760,7 +14709,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
     drawLearnStudy();
     const city = state.pin ? PIN_CITY_BY_NAME.get(newest) : null;
     setPrompt(learnStudyPromptLabel(run), city ? city.label : newest);
-    if (city) document.getElementById('prompt-note').textContent = city.country;
+    if (city) document.getElementById('prompt-note').textContent = pinCityWhere(city);
 
     document.getElementById('skip-btn').hidden = true;
     document.getElementById('learn-ready-btn').hidden = false;
@@ -15188,6 +15137,12 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
     try {
       localStorage.setItem('atlas-difficulty', d);
     } catch (e) { /* private mode or disabled storage - ignore */ }
+  }
+
+  // The saved difficulty, as this browser can play it (no imagery: Uncharted is Hard)
+  function savedDifficulty() {
+    const d = loadDifficulty();
+    return d === 'uncharted' && !imageryAvailable() ? 'hard' : d;
   }
 
   function setDifficulty(d) {
@@ -15856,6 +15811,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
       stopClock();
       state.review = null;
       state.view = view.key;
+      // A round may have played at its own mode's difficulty (see startGame)
+      setDifficulty(savedDifficulty());
       // Drawn on the way in, so bests and the daily card reflect the round just played
       if (view.render) view.render();
       if (!(opts && opts.keepAddress)) {
@@ -16900,7 +16857,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
   window.__atlas = {
     state, mastery, LEVELS, COLLECTIONS, VIEWS, startGame, levelByKey, showView, exportProgress, resetProgress,
     map, get globe() { return map.globe; },
-    explore, selectCountry, searchCountries, dotPoints,
+    explore, selectCountry, searchCountries,
     Quiz, WORLD_FACTS, COUNTRY_TYPED_ALIASES,
     version: 2
   };
