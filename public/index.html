@@ -7979,9 +7979,12 @@
     // A mastery colour has to be told from its three neighbours on the ramp
     // whatever ground lies under it, so over imagery it stays nearly solid
     const step = name => { const c = token(name); return imagery ? [c[0], c[1], c[2], 0.82] : c; };
+    // Uncharted Pin the City shades nothing: the veil over land out of play
+    // would draw the borders the difficulty takes away, and any tap counts
+    const unshaded = imagery && !explore.on && !!state.pin && state.difficulty === 'uncharted';
     const styles = {
       land: land,
-      dim: token(imagery ? '--g-shade' : '--g-dim'),
+      dim: unshaded ? [0, 0, 0, 0] : token(imagery ? '--g-shade' : '--g-dim'),
       hover: token('--g-near'),
       found: token('--g-found'), second: token('--g-second'), missed: token('--g-missed'),
       good: veil(token('--m2')), bad: veil(token('--g-wrong')), reveal: veil(select),
