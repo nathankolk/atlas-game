@@ -10,7 +10,7 @@ This doc is the deeper reference for the game: full feature catalog, design deci
 
 ## What this project is
 
-A geography learning app with a parchment-and-compass aesthetic. Players learn the world's countries four ways (find them on the globe, name them, their capitals, their flags), the US states, capitals and cities, the provinces of Canada, China, India and Russia, and where the world's big cities are. The app remembers how well each place is known, brings places back for review when they are due, keeps personal records, and has a daily challenge à la Wordle with share-friendly results.
+A geography learning app with a parchment-and-compass aesthetic. Players learn the world's countries four ways (find them on the globe, name them, their capitals, their flags), the US states and capitals, the provinces of Canada, China, India and Russia, and where the world's big cities are. The app remembers how well each place is known, brings places back for review when they are due, keeps personal records, and has a daily challenge à la Wordle with share-friendly results.
 
 The whole game lives in **one HTML file** (`public/index.html`, about 770 KB and 16,700 lines) with embedded CSS and JavaScript — no build step, no frameworks. Everything it needs is served from the site's own origin:
 
@@ -57,12 +57,12 @@ Everything playable is one entry in the `LEVELS` registry (55 levels, 52 playabl
 | Collection | Levels | Game mode |
 |---|---|---|
 | World & Continents | The World (184 countries), Africa, Asia, Europe, North America, South America, Oceania | `world-country`: a country is named, find it on the globe |
-| United States | States; States → Capitals; Capitals → States; Cities: Northeast (Midwest, South, West to come) | `us-state`, `us-state-to-capital` (pick from four), `us-capital-to-state`, `us-city` (tap the city's dot) |
+| United States | States; States → Capitals; Capitals → States | `us-state`, `us-state-to-capital` (pick from four), `us-capital-to-state` |
 | Provinces & States | Canada (13), China (33), India (36), Russia in three rounds (27–29 each) | `province` |
 | Capitals | The World and each continent, two ways round: pick the capital from four, or find the country whose capital is named | `capital-pick`, `capital-find` |
 | Flags | The World and each continent: a flag is shown, find its country | `flag` |
 | Name It | The World and each continent: a country is shown, type its name | `name-it` |
-| Pin the City | World, and each continent (20 cities each) | `city-pin`: drop a pin, scored by distance |
+| Pin the City | World, each continent; under North America the US, its four regions, Mexico and Canada (20 cities each) | `city-pin`: drop a pin, scored by distance |
 
 Plus the **Daily Five** (`daily-five`), which is one puzzle a day rather than a level.
 
@@ -87,7 +87,7 @@ Every mode is drawn on one orthographic globe. There is no flat map, no SVG and 
 - **One globe for the visit** — it is created straight after Home's first paint and the world is built into it while Home is on show. The game's stage and Explore's stage take turns holding its canvases (`globe.attachTo`), so there is only ever one WebGL context.
 - **Layers** — `world`, `us` and `prov` (the provinces of one country at a time), keyed by `featureKey(f)` (`'name:' + the feature's raw name`). A round shows the layers it needs and paints them; whatever it puts on the map (marks, tints, outlines, dots, labels) is kept as plain data in `const map`, so the picture can be painted again after a theme change, a resize, or for "View on the map".
 - **Colours** — the `--g-*` CSS tokens, read off the stage by `applyMapLook()`, which is the one place they reach the engine. `--g-land` is the round's own land and `--g-dim` the land around it.
-- **Framing** — the globe's middle is the middle of what the HUD leaves clear. A continent opens on a curated box; on a stage taller than it is wide (a phone held upright) Europe, Africa and North America open instead on the places that bound their countries (`TALL_FRAMES`: capes, corners, island states), centred as drawn, so the countries take the width. US rounds open on the lower 48 (Alaska and Hawaii are a turn away), cities and provinces on their own features, Pin the City on its cities' padded box.
+- **Framing** — the globe's middle is the middle of what the HUD leaves clear. A continent opens on a curated box; on a stage taller than it is wide (a phone held upright) Europe, Africa and North America open instead on the places that bound their countries (`TALL_FRAMES`: capes, corners, island states), centred as drawn, so the countries take the width. US rounds open on the lower 48 (Alaska and Hawaii are a turn away), provinces on their own features, Pin the City on its cities' padded box.
 - **Imagery** — Esri World Imagery, the public tile endpoint, used without an API key; the credit line on the map is required and shows whenever imagery does. If no tile loads the map falls back to the chart's look with a notice.
 
 ---
@@ -106,7 +106,6 @@ The app keeps a learning history for every place in every skill. The rules (this
 | `flag` | Flags | country |
 | `us-state` | States | state |
 | `us-capital` | States → Capitals, Capitals → States | state |
-| `us-city` | the Cities levels | city |
 | `province:<country>` | that country's rounds | province |
 | `city-pin` | Pin the City | city |
 
@@ -116,7 +115,7 @@ The app keeps a learning history for every place in every skill. The rules (this
 - **Days** are the player's local calendar days; activity keeps 400 days of rows plus lifetime tallies, so totals and streaks don't shrink when old rows are pruned.
 - **Merging two devices** — per item the entry with more answers wins (ties: the later day, then the higher box); day rows take the larger of each figure.
 
-**Smart Review** gathers what is due per skill and plays it as a short playlist of practice rounds, largest first, each on a level that can quiz exactly those names: the World level for `country`, `country-name`, `capital` and `flag`; States; States → Capitals; cities and provinces on their own levels. Pin the City has no review rounds. The results screen offers "Next" until the playlist is empty. Review rounds are practice rounds: they record mastery but never touch records or focus lists.
+**Smart Review** gathers what is due per skill and plays it as a short playlist of practice rounds, largest first, each on a level that can quiz exactly those names: the World level for `country`, `country-name`, `capital` and `flag`; States; States → Capitals; provinces on their own levels. Pin the City has no review rounds. The results screen offers "Next" until the playlist is empty. Review rounds are practice rounds: they record mastery but never touch records or focus lists.
 
 Mastery shows as one moss ramp everywhere (new → learning → familiar → mastered), always next to a count.
 
@@ -145,7 +144,7 @@ Built so big levels like The World stay engaging: drill the shaky ones instead o
 For the six continents, States and the province levels: level n shows the first n names of a shuffled order on the map, then quizzes all n; one miss restarts the level, a clean pass adds the next name. Progress is saved per level (`atlas-learn`), so a ladder can be picked up later. Practice only: no records, no focus list, no per-item mastery.
 
 ### Pin the City
-A blank globe, a city name, tap to aim, Drop Pin to score: 100 points within 25 km, then falling off with distance (`100·e^(−(km−25)/400)`). 120 cities, 20 per continent; a World round draws 20 of them. Its history has its own store (`atlas-pin`).
+A blank globe, a city name, tap to aim, Drop Pin to score: 100 points within 25 km, then falling off with distance (`100·e^(−(km−25)/400)`). 20 cities per continent (a World round draws 20 of those 120), and North America up close: the US, its four Census regions, Mexico and Canada, 20 each (the US levels show state lines). Two difficulties: Normal (borders) and Uncharted (satellite, no borders). The US Cities dot levels were removed in Dec 2026 in its favour. Its history has its own store (`atlas-pin`).
 
 ### Share results
 - Native share sheet on mobile, clipboard on desktop, a dialog with the text to copy as the last resort
@@ -173,7 +172,7 @@ A blank globe, a city name, tap to aim, Drop Pin to score: 100 points within 25 
 - **Daily epoch:** `2026-04-26` is Day 1 (so the puzzle number `Daily #N` is meaningful).
 
 ### Level links
-`?play=<slug>` starts a fresh full round of that level on load; `&learn=1` opens its Learn ladder where it has one; `?play=daily` opens the Daily Five. Slugs are the level keys: `world`, `europe`, `north-america`, `us-state`, `us-state-to-capital`, `northeast-cities`, `china-provinces`, `india-states`, `russia-west`, `capitals-europe`, `capitals-find-europe`, `flags-asia`, `name-world`, `pin-oceania`, and so on. A level link puts a globe on screen at once (drawn from the coarse world file) while the detailed map loads. An unknown slug lands on Home with a notice and writes nothing.
+`?play=<slug>` starts a fresh full round of that level on load; `&learn=1` opens its Learn ladder where it has one; `?play=daily` opens the Daily Five. Slugs are the level keys: `world`, `europe`, `north-america`, `us-state`, `us-state-to-capital`, `china-provinces`, `india-states`, `russia-west`, `capitals-europe`, `capitals-find-europe`, `flags-asia`, `name-world`, `pin-oceania`, `pin-us-west`, `pin-canada`, and so on. A level link puts a globe on screen at once (drawn from the coarse world file) while the detailed map loads. An unknown slug lands on Home with a notice and writes nothing.
 
 ---
 
