@@ -4185,9 +4185,10 @@
     const link = linkedLevel();
     try {
       state.worldLoading = loadWorldFeatures();
-      // A level link leads straight to the map, so the globe goes up at
-      // once (not for a Daily Five already played: that link ends on Home)
-      if (link && link.arg && !(link.arg === 'daily-five' && getDailyAttempt(todayUtcKey()))) showOpeningGlobe();
+      // The Daily Five's link leads straight to the map, so the globe goes up
+      // at once (not when it is already played: that link ends on Home); a
+      // level's link opens its sheet over Home
+      if (link && link.arg === 'daily-five' && !getDailyAttempt(todayUtcKey())) showOpeningGlobe();
       await state.worldLoading;
 
       refreshView();
@@ -4559,9 +4560,9 @@
     waiting.forEach(fn => fn());
   });
 
-  // What the ?play= link the page was opened with asks for: { arg, opts }
-  // to start a level, { refused: why } for a slug that is no playable
-  // level, null when there is no link
+  // What the ?play= link the page was opened with asks for: { arg, level,
+  // learn } for a level (level is null for the Daily Five), { refused: why }
+  // for a slug that is no playable level, null when there is no link
   function linkedLevel() {
     let params;
     try { params = new URLSearchParams(window.location.search); } catch (e) { return null; }
@@ -4572,10 +4573,12 @@
     if (!startArg || (level && !level.available)) {
       return { refused: level ? level.title + ' isn’t ready to play yet.' : 'That link doesn’t lead to a level.' };
     }
-    return { arg: startArg, opts: params.get('learn') === '1' && level && level.learn ? { learn: true } : null };
+    return { arg: startArg, level: level, learn: params.get('learn') === '1' && !!level && level.learn };
   }
 
-  // Acts on what linkedLevel() found: starts the round, or says why not
+  // Acts on what linkedLevel() found: opens the level's sheet (Learn chosen
+  // when the link asks for it) so the visitor sees the level before they
+  // press Start, starts the Daily Five, or says why not
   function openLinkedLevel(link) {
     if (!link) return;
     if (link.refused) {
@@ -4583,7 +4586,14 @@
       showNotice(link.refused);
       return;
     }
-    startGame(link.arg, Object.assign({ linked: true }, link.opts));
+    if (!link.level) {
+      startGame(link.arg, { linked: true });
+      return;
+    }
+    // Home is the page's own entry under the sheet; closing the sheet lands there
+    setAddressBar(baseUrl());
+    openLevelSheet(link.level.key);
+    if (link.learn) chooseSheetWay('learn');
   }
 
   /* =========================================================

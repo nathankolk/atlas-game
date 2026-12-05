@@ -172,7 +172,7 @@ A blank globe, a city name, tap to aim, Drop Pin to score: 100 points within 25 
 - **Daily epoch:** `2026-04-26` is Day 1 (so the puzzle number `Daily #N` is meaningful).
 
 ### Level links
-`?play=<slug>` starts a fresh full round of that level on load; `&learn=1` opens its Learn ladder where it has one; `?play=daily` opens the Daily Five. Slugs are the level keys: `world`, `europe`, `north-america`, `us-state`, `us-state-to-capital`, `china-provinces`, `india-states`, `russia-west`, `capitals-europe`, `capitals-find-europe`, `flags-asia`, `name-world`, `pin-oceania`, `pin-us-west`, `pin-canada`, and so on. A level link puts a globe on screen at once (drawn from the coarse world file) while the detailed map loads. An unknown slug lands on Home with a notice and writes nothing.
+`?play=<slug>` opens that level's sheet over Home on load (since Dec 2026; it used to start the round), so the visitor presses Start themselves; `&learn=1` opens it with Learn chosen where it has a ladder; `?play=daily` starts the Daily Five. Every level sheet has a Share button that hands out this link. Slugs are the level keys: `world`, `europe`, `north-america`, `us-state`, `us-state-to-capital`, `china-provinces`, `india-states`, `russia-west`, `capitals-europe`, `capitals-find-europe`, `flags-asia`, `name-world`, `pin-oceania`, `pin-us-west`, `pin-canada`, and so on. A level link puts a globe on screen at once (drawn from the coarse world file) while the detailed map loads. An unknown slug lands on Home with a notice and writes nothing.
 
 ---
 
