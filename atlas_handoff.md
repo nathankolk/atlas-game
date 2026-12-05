@@ -52,7 +52,7 @@ Theme (Parchment / Night Chart / Match system), Reduce motion, default difficult
 
 ## What can be played
 
-Everything playable is one entry in the `LEVELS` registry (55 levels, 52 playable; three US city regions are "coming soon"), grouped by `COLLECTIONS`:
+Everything playable is one entry in the `LEVELS` registry (58 levels), grouped by `COLLECTIONS`:
 
 | Collection | Levels | Game mode |
 |---|---|---|
@@ -144,7 +144,7 @@ Built so big levels like The World stay engaging: drill the shaky ones instead o
 For the six continents, States and the province levels: level n shows the first n names of a shuffled order on the map, then quizzes all n; one miss restarts the level, a clean pass adds the next name. Progress is saved per level (`atlas-learn`), so a ladder can be picked up later. Practice only: no records, no focus list, no per-item mastery.
 
 ### Pin the City
-A blank globe, a city name, tap to aim, Drop Pin to score: 100 points within 25 km, then falling off with distance (`100·e^(−(km−25)/400)`). 20 cities per continent (a World round draws 20 of those 120), and North America up close: the US, its four Census regions, Mexico and Canada, 20 each (the US levels show state lines). Two difficulties: Normal (borders) and Uncharted (satellite, no borders). The US Cities dot levels were removed in Dec 2026 in its favour. Its history has its own store (`atlas-pin`).
+A blank globe, a city name, tap to aim, Drop Pin to score: 100 points within 25 km, then falling off with distance (`100·e^(−(km−25)/400)`). 20 cities per continent (a World round draws 20 of those 120), and North America up close: the US, its four Census regions, Mexico and Canada, 20 each (the US levels show state lines). These are a sub-menu, not Library cards: North America's sheet lists United States, Mexico and Canada under "Closer in", and the United States sheet lists the four regions; each sheet's eyebrow links back up. Two difficulties: Normal (borders) and Uncharted (satellite, no borders). The US Cities dot levels were removed in Dec 2026 in its favour. Its history has its own store (`atlas-pin`).
 
 ### Share results
 - Native share sheet on mobile, clipboard on desktop, a dialog with the text to copy as the last resort

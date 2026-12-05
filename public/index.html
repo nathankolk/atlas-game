@@ -885,10 +885,6 @@
   .collection-way { margin-right: 8px; }
 
   .levels { display: grid; grid-template-columns: repeat(12, 1fr); grid-auto-rows: 1fr; gap: 16px; margin-top: 20px; }
-  /* A collection's sub-group: a quiet heading over its own row of cards */
-  .levels-group { margin-top: 32px; }
-  .levels-group-title { color: var(--text-3); }
-  .levels-group .levels { margin-top: 12px; }
 
   /* Level card. One element: a card on desktop, a list row on phones. */
   .level {
@@ -988,6 +984,19 @@
   .bests th:nth-child(n+2), .bests td { width: 17%; }
   .bests .is-current th::after { content: ''; display: inline-block; width: 5px; height: 5px; margin-left: 8px; border-radius: 50%; background: var(--accent); vertical-align: middle; }
   .sheet-note { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 12.5px; color: var(--text-3); }
+  /* The levels inside this one (Pin the City's North America), each opening its own sheet */
+  .sublevels { display: grid; border-top: 1px solid var(--rule); }
+  .sublevel { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "title icon" "meta icon"; align-items: center; column-gap: 12px; width: 100%; padding: 10px 2px; text-align: left; border-bottom: 1px solid var(--rule); }
+  .sublevel-title { grid-area: title; font-family: var(--font-display); font-size: 21px; font-weight: 600; line-height: 1.15; }
+  .sublevel-meta { grid-area: meta; font-size: 12.5px; color: var(--text-3); }
+  .sublevel .icon { grid-area: icon; color: var(--text-3); }
+  .sublevel:focus-visible { box-shadow: var(--focus); border-radius: var(--r-sm); }
+  @media (hover: hover) {
+    .sublevel:hover { background: var(--surface-hover); }
+    .sublevel:hover .icon { color: var(--text); }
+  }
+  .crumb { font: inherit; letter-spacing: inherit; text-transform: inherit; color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--rule-strong); }
+  .crumb:focus-visible { box-shadow: var(--focus); border-radius: 2px; }
   .sheet-note b { font-weight: 600; color: var(--text-2); }
 
   .sheet-play > div > .eyebrow { margin-bottom: 12px; }
@@ -3513,10 +3522,11 @@
     'pin-canada': 'Canada'
   };
 
-  // Where the closer levels sit in the Library: under North America, and
-  // the US's regions under the US (see COLLECTIONS' groups)
-  const PIN_GROUPS = {
-    'pin-us': 'pin-na', 'pin-mexico': 'pin-na', 'pin-canada': 'pin-na',
+  // The closer levels are reached from their parent's level sheet, not
+  // the Library: the US, Mexico and Canada from North America, the US's
+  // regions from the US
+  const PIN_PARENTS = {
+    'pin-us': 'pin-north-america', 'pin-mexico': 'pin-north-america', 'pin-canada': 'pin-north-america',
     'pin-us-northeast': 'pin-us', 'pin-us-midwest': 'pin-us', 'pin-us-south': 'pin-us', 'pin-us-west': 'pin-us'
   };
 
@@ -4262,12 +4272,7 @@
     },
     { key: 'flags', icon: 'flag', title: 'Flags', desc: 'A flag is shown, and you find its country' },
     { key: 'name', icon: 'type', title: 'Name It', desc: 'A country is shown, and you type its name' },
-    { key: 'pins', icon: 'pin', title: 'Pin the City', desc: 'A blank map, a city name, and a pin',
-      // Levels with a group are drawn under its heading, after the rest
-      groups: [
-        { key: 'pin-na', title: 'North America, closer in' },
-        { key: 'pin-us', title: 'The United States by region' }
-      ] }
+    { key: 'pins', icon: 'pin', title: 'Pin the City', desc: 'A blank map, a city name, and a pin' }
   ];
 
   // Canonical names of the countries asked for in one continent, or in all
@@ -4372,7 +4377,7 @@
       const region = PIN_ROUNDS[key];
       const us = !!PIN_LAND[region] && 'states' in PIN_LAND[region];
       return Object.assign({
-        key: key, collection: 'pins', group: PIN_GROUPS[key] || null, title: region,
+        key: key, collection: 'pins', parent: PIN_PARENTS[key] || null, title: region,
         arg: key, mode: 'city-pin', skill: 'city-pin', noun: 'cities',
         learn: region !== 'World',
         names: () => pinCitiesFor(region).map(c => c.name)
@@ -4380,7 +4385,7 @@
     })
   ).map(level => {
     const defaults = {
-      variant: null, group: null, available: true, why: null, learn: false,
+      variant: null, parent: null, available: true, why: null, learn: false,
       ready: () => true, load: () => Promise.resolve(), count: () => level.names().length
     };
     Object.keys(defaults).forEach(field => { if (!(field in level)) level[field] = defaults[field]; });
@@ -4397,6 +4402,18 @@
 
   function levelByKey(key) {
     return LEVELS.find(level => level.key === key) || null;
+  }
+
+  // The levels a level's sheet leads to (Pin the City's North America: the
+  // US, Mexico, Canada), and the levels above it, nearest last
+  function levelChildren(level) {
+    return LEVELS.filter(child => child.parent === level.key && child.available);
+  }
+
+  function levelAncestors(level) {
+    const up = [];
+    for (let at = level.parent && levelByKey(level.parent); at; at = at.parent && levelByKey(at.parent)) up.unshift(at);
+    return up;
   }
 
   function levelForStartArg(startArg) {
@@ -5168,6 +5185,8 @@
     const said = [level.title, levelCountText(level)];
 
     let meta = levelCountText(level);
+    const inside = levelChildren(level).length;
+    if (inside) meta += ' · ' + inside + ' closer ' + (inside === 1 ? 'level' : 'levels');
     let best = '';
     if (level.mode === 'city-pin') {
       const d = pinDifficulty(state.difficulty);
@@ -5230,23 +5249,11 @@
       // Mastery is the whole collection's; the cards are the set its switch has on show
       const sum = addSummaries(skillSummaries(all));
       const variant = collectionVariant(collection);
-      const shown = all.filter(level => !variant || level.variant === variant);
-      const levels = shown.filter(level => !level.group);
+      // A level with a parent is reached from its parent's sheet
+      const levels = all.filter(level => (!variant || level.variant === variant) && !level.parent);
       // Seven cards sit as a wide lead plus two rows of three; six as two rows of three
       const lead = levels.length % 4 === 3;
       const three = !lead && levels.length % 3 === 0 && levels.length % 4 !== 0;
-      // A group's cards follow under its own heading, in rows of three or four
-      const groups = (collection.groups || []).map(group => {
-        const cards = shown.filter(level => level.group === group.key);
-        if (!cards.length) return '';
-        const id = 'group-' + group.key;
-        return '<section class="levels-group" aria-labelledby="' + id + '">' +
-          '<h4 class="levels-group-title eyebrow" id="' + id + '">' + escapeHtml(group.title) + '</h4>' +
-          '<div class="levels' + (cards.length % 3 === 0 && cards.length % 4 !== 0 ? ' levels--three' : '') + '">' +
-            cards.map(level => renderLevelCard(level, false)).join('') +
-          '</div>' +
-        '</section>';
-      }).join('');
       const way = !variant ? '' :
         '<div class="seg collection-way" role="radiogroup" aria-label="Which way round">' +
           collection.variants.map(v =>
@@ -5267,7 +5274,6 @@
         '<div class="levels' + (three ? ' levels--three' : '') + '">' +
           levels.map((level, i) => renderLevelCard(level, lead && i === 0)).join('') +
         '</div>' +
-        groups +
       '</section>';
     }).join('');
 
@@ -5559,13 +5565,36 @@
         [100, 250, 500, 1000].map(d => pinPoints(unitToKm(d)) + ' at ' + d.toLocaleString('en-US') + ' ' + state.units).join(' · ');
     }
 
+    // A closer level names the levels above it, each a way back up
+    const up = levelAncestors(level).map(parent =>
+      ' · <button type="button" class="crumb" data-action="sheet-open" data-level="' + parent.key + '">' + escapeHtml(parent.title) + '</button>').join('');
+    const children = levelChildren(level);
+    const closer = !children.length ? '' :
+      '<div class="sheet-block">' +
+        '<p class="eyebrow" id="sheet-closer-label">Closer in</p>' +
+        '<ul class="sublevels" aria-labelledby="sheet-closer-label">' +
+          children.map(child => {
+            const d = modeDifficulty(child.mode, state.difficulty);
+            const best = levelBestText(child, d);
+            const more = levelChildren(child).length;
+            return '<li><button type="button" class="sublevel" data-action="sheet-open" data-level="' + child.key + '">' +
+              '<span class="sublevel-title">' + escapeHtml(child.title) + '</span>' +
+              '<span class="sublevel-meta">' + levelCountText(child) + (more ? ' · ' + more + ' closer levels' : '') +
+                (best ? ' · best ' + best : '') + '</span>' +
+              icon('chevron', 'icon--sm') +
+            '</button></li>';
+          }).join('') +
+        '</ul>' +
+      '</div>';
+
     document.getElementById('sheet-info').innerHTML =
       '<header class="sheet-head">' +
-        '<p class="eyebrow">' + escapeHtml(collection.title) + (variant ? ' · ' + variant.label : '') + '</p>' +
+        '<p class="eyebrow">' + escapeHtml(collection.title) + (variant ? ' · ' + variant.label : '') + up + '</p>' +
         '<h2 class="display-l" id="sheet-title">' + escapeHtml(level.title) + '</h2>' +
         '<p class="sheet-sub">' + (round ? capitalize(round.subname) : levelCountText(level)) +
           '<span class="x"> · ' + MODE_HOW[level.mode] + '</span></p>' +
       '</header>' +
+      closer +
       mastered +
       '<div class="sheet-block sheet-block--bests">' +
         '<p class="eyebrow">Personal bests</p>' +
@@ -15911,6 +15940,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
     'jump': (el) => jumpToCollection(el.dataset.collection),
     'set-variant': (el) => chooseCollectionVariant(el.dataset.collection, el.dataset.value),
     'open-level': (el) => openLevelSheet(el.dataset.level, el),
+    'sheet-open': (el) => openLevelSheet(el.dataset.level, sheet.opener),
     'sheet-close': () => closeLevelSheet(),
     'sheet-way': (el) => chooseSheetWay(el.dataset.value),
     'sheet-start': () => startFromSheet(),
