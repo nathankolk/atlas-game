@@ -4979,9 +4979,11 @@
   function chooseUnits(units) {
     if (!UNIT_INFO[units] || units === state.units) return;
     state.units = units;
-    saveUnits(units);
+    saveUnits(units, Date.now());
     syncPlayControls();
     renderCollections();
+    // Other devices take it from the next pull
+    syncAfterGameEnd();
   }
 
   function chooseMapStyle(style) {
@@ -15224,7 +15226,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
   /* ===== Units =====
    * "atlas-units" is 'km' | 'mi': how Pin the City's distances are shown.
    * Distances are kept and scored in km whatever is shown. Without a saved
-   * choice, the US and the UK get miles and everywhere else kilometres. */
+   * choice, the US and the UK get miles and everywhere else kilometres.
+   * Unlike the other preferences it is synced: "atlas-units-at" is when it
+   * was chosen, and the latest choice on any device wins (see SYNC). */
 
   const KM_PER_MILE = 1.609344;
   const UNIT_INFO = {
@@ -15241,10 +15245,23 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
     return /-(us|gb)$/.test(lang) ? 'mi' : 'km';
   }
 
-  function saveUnits(units) {
+  // at: when the choice was made (a choice taken in from sync keeps its own time)
+  function saveUnits(units, at) {
     try {
       localStorage.setItem('atlas-units', units);
+      localStorage.setItem('atlas-units-at', String(at));
     } catch (e) { /* ignore */ }
+  }
+
+  // { value, at } for sync, or null while the unit is only the locale's default
+  function unitsChoice() {
+    try {
+      const at = Number(localStorage.getItem('atlas-units-at'));
+      const value = localStorage.getItem('atlas-units');
+      return UNIT_INFO[value] && at > 0 ? { value: value, at: at } : null;
+    } catch (e) {
+      return null;
+    }
   }
 
   function kmToUnit(km) {
@@ -16275,8 +16292,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
    *   - When the page comes back into view: pull, as on app load.
    *   - Manual "Sync Now" button: pull + push.
    *
-   * Payload: { version, username, lastUpdated } plus progressSnapshot():
+   * Payload: { version, username, lastUpdated, units } plus progressSnapshot():
    * records, dailyAttempts, focusLists, pin, learn, mastery, resetAt.
+   * units is the distance setting, { value: 'km' | 'mi', at }, or null.
    * The server caps it at 256 KB; a refused push shows as a sync error.
    * ========================================================= */
 
@@ -16380,7 +16398,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
     return Object.assign({
       version: SYNC_VERSION,
       username: syncGetUsername(),
-      lastUpdated: Date.now()
+      lastUpdated: Date.now(),
+      // A setting, not progress: Reset progress leaves it alone
+      units: unitsChoice()
     }, progressSnapshot());
   }
 
@@ -16392,6 +16412,17 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
   // opts.linking: this device is joining the key, not syncing within it.
   function syncApplyRemote(remote, opts) {
     if (!remote || typeof remote !== 'object') return true;
+
+    // Distance units: the latest choice on any device wins. A setting, so
+    // it is taken in even from a blob that predates a reset made here.
+    const units = remote.units;
+    const local = unitsChoice();
+    if (units && UNIT_INFO[units.value] && Number(units.at) > 0 && Number(units.at) <= Date.now() + 864e5 &&
+        (!local || Number(units.at) > local.at)) {
+      state.units = units.value;
+      saveUnits(units.value, Number(units.at));
+      syncPlayControls();
+    }
 
     // A reset time that could not be stored and read back (1e999 parses to
     // Infinity) would look newer on every pull, and wipe this device each time
