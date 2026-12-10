@@ -7073,7 +7073,7 @@
   function flashFeature(key, style, ms, mark) {
     if (mark) map.marks.set(key, mark);
     paintFeature(key);
-    map.globe.flash(map.layer, key, style, ms);
+    flashMapFeature(key, style, ms);
     // Uncharted has no borders: the flash is the only time the shape has an edge
     if (state.difficulty === 'uncharted') {
       const feature = map.globe.featureInfo(map.layer, key).feature;
@@ -7303,7 +7303,7 @@
       map.shown.delete(key);
       if (mark) map.marks.set(key, mark);
       paintFeature(key);
-      map.globe.flash(map.layer, key, 'reveal', 450);
+      flashMapFeature(key, 'reveal', 450);
       // A speck was zoomed in on to show it: back out to where the player was
       if (zoomBefore) map.globe.flyTo({ k: zoomBefore }, { duration: reducedMotion() ? 0 : 450 });
       if (state.learn) learnLevelFailed();
@@ -8028,14 +8028,44 @@
     if (map.round && !explore.on) paintContext();
   }
 
+  // Places a map draws that no round asks about, inside or against one that
+  // is asked: layer -> raw name -> the raw name of the place it goes with.
+  // Not asked, such a place would be shaded as land out of play, a speck in
+  // the middle of the round (and, in Uncharted, a border the difficulty
+  // takes away). It takes its host's look and its host's taps instead, while
+  // the host is in play. The District of Columbia was carved out of Maryland.
+  const MAP_ENCLAVES = { us: { 'District of Columbia': 'Maryland' } };
+
+  // The key of the place a feature of the round's layer stands for: its
+  // host's, for an enclave that is not itself in play; otherwise its own
+  function hostKey(key) {
+    const hosts = MAP_ENCLAVES[map.layer];
+    const host = hosts && key.startsWith('name:') && hosts[key.slice(5)];
+    return host && !map.eligible.has(key) ? 'name:' + host : key;
+  }
+
+  // The keys of the enclaves that take this feature's look
+  function enclavesOf(key) {
+    const hosts = MAP_ENCLAVES[map.layer] || {};
+    return Object.keys(hosts).map(raw => 'name:' + raw).filter(k => k !== key && hostKey(k) === key);
+  }
+
   // The style a feature of the round's layer should be showing now
   function featureStyle(key) {
+    const host = hostKey(key);
+    if (host !== key) return featureStyle(host);
     return map.shown.get(key) || map.marks.get(key) || map.tints.get(key) ||
       (key === map.promptKey ? 'prompt' : map.eligible.has(key) ? 'land' : 'dim');
   }
 
   function paintFeature(key) {
     map.globe.setStyle(map.layer, key, featureStyle(key));
+    enclavesOf(key).forEach(k => map.globe.setStyle(map.layer, k, featureStyle(k)));
+  }
+
+  // Flashes a feature of the round's layer, with the enclaves that go with it
+  function flashMapFeature(key, style, ms) {
+    [key].concat(enclavesOf(key)).forEach(k => map.globe.flash(map.layer, k, style, ms));
   }
 
   // Paints the round's layer from what the round has put on the map
@@ -8069,6 +8099,7 @@
 
   // True when a tap on this feature would count as an answer
   function canPick(key) {
+    key = hostKey(key);
     return !state.interactionLocked && !!state.current && map.eligible.has(key) && !map.marks.has(key);
   }
 
@@ -8347,11 +8378,12 @@
     if (!answersOnShapes()) return;
     const hit = map.globe.featureAt(e.x, e.y, {
       tolerance: touch ? 20 : 12,
-      eligible: (layerId, key) => layerId === map.layer && map.eligible.has(key)
+      eligible: (layerId, key) => layerId === map.layer && map.eligible.has(hostKey(key))
     });
     // Land that is not part of the round and places already answered take no answers
-    if (!hit || hit.layerId !== map.layer || !map.eligible.has(hit.key) || map.marks.has(hit.key)) return;
-    answerFeature(hit.key);
+    const key = hit && hit.layerId === map.layer ? hostKey(hit.key) : null;
+    if (!key || !map.eligible.has(key) || map.marks.has(key)) return;
+    answerFeature(key);
   }
 
   // Shows the state or country the question is about, in view: tinted and
