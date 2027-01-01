@@ -1877,6 +1877,11 @@
   .place-skills b { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
   .place-skills small { font-size: 12.5px; color: var(--text-3); white-space: nowrap; }
   .place > .btn { margin-top: 20px; }
+  .place > .btn + .btn { margin-top: 10px; }
+  .place-where { margin-top: 4px; font-size: 14px; color: var(--text-2); }
+  .place-lead { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: 16px; font-weight: 600; line-height: 1.4; }
+  .place-more { margin-top: 8px; font-size: 14.5px; line-height: 1.5; color: var(--text-2); }
+  .place-read { margin-top: 12px; font-size: 14px; }
 
   /* Colour by, and what the colours count */
   .explore-tools { position: absolute; right: 24px; top: 20px; z-index: 5; padding: 12px 14px 14px; border-radius: var(--r-md); }
@@ -3584,6 +3589,155 @@
   function pinCityWhere(city) {
     if (!city.area) return city.country;
     return city.area + ', ' + (city.country === 'United States' ? 'US' : city.country);
+  }
+
+  /* =========================================================
+   * CITY FACTS (Explore's city card)
+   *
+   * Something to learn about each of the 120 cities of PIN_CITIES: one
+   * short line, then a little more. '#explore=city-<slug>' opens a city's
+   * card. The hourly city widget on a phone's Home Screen links there and
+   * carries its own copy of these lines, so a change here is made there too.
+   * ========================================================= */
+
+  const CITY_FACTS = {
+    // Africa
+    'Cairo': ['The pyramids of Giza stand at its southwestern edge.', 'Al-Azhar, founded around 970, is one of the oldest universities still teaching. Just north of the city the Nile splits into its delta.'],
+    'Lagos': ['It was Nigeria’s capital until 1991, when Abuja took over.', 'Nigeria’s largest city spreads over islands and mainland around a lagoon, and its name is Portuguese for lakes. The country’s film industry, Nollywood, grew up here.'],
+    'Kinshasa': ['It faces another capital, Brazzaville, across the Congo River.', 'It was called Léopoldville until 1966. Congolese rumba, which it shares with Brazzaville, is on UNESCO’s list of living heritage.'],
+    'Johannesburg': ['It grew out of a gold rush that began in 1886.', 'The city lies about 1,750 m above sea level. Nelson Mandela and Desmond Tutu both had homes on the same street in Soweto.'],
+    'Luanda': ['Portuguese settlers founded this Atlantic port in the 1570s.', 'Portuguese is still Angola’s official language. The fortress of São Miguel, begun in 1576, looks out over the bay.'],
+    'Dar es Salaam': ['Its name is Arabic for “abode of peace”.', 'It is Tanzania’s largest city and main port, though the capital is Dodoma. Ferries cross from here to Zanzibar.'],
+    'Khartoum': ['The Blue Nile and the White Nile meet here.', 'The Blue Nile comes down from Lake Tana in Ethiopia, the White Nile from the great lakes of East Africa. From here they flow on to Egypt as one river.'],
+    'Abidjan': ['Ivory Coast’s largest city, but not its official capital.', 'Yamoussoukro has held that title since 1983. Abidjan is built around the Ébrié Lagoon, with the towers of Le Plateau on a peninsula in the middle.'],
+    'Alexandria': ['Alexander the Great founded it in 331 BC.', 'Its lighthouse, the Pharos, was one of the Seven Wonders of the ancient world. A new library opened in 2002 near the site of the famous ancient one.'],
+    'Nairobi': ['A national park with lions begins at the city’s edge.', 'Nairobi started in 1899 as a depot on the Uganda Railway. Its name comes from a Maasai phrase for cool water.'],
+    'Addis Ababa': ['Africa’s highest capital, at around 2,400 m.', 'Its name means “new flower” in Amharic. The African Union has its headquarters here.'],
+    'Casablanca': ['A 210 m minaret rises here beside the Atlantic.', 'It belongs to the Hassan II Mosque, finished in 1993. Casablanca is Morocco’s largest city, but the capital is Rabat, and the 1942 film was shot in California.'],
+    'Cape Town': ['Flat-topped Table Mountain rises right behind the city.', 'South Africa’s parliament sits here, while the government works from Pretoria. Nelson Mandela was held for 18 years on Robben Island, just offshore.'],
+    'Accra': ['It has been Ghana’s capital since independence in 1957.', 'The British had made it capital of the Gold Coast in 1877. The prime meridian crosses the coast just to the east, at Tema.'],
+    'Algiers': ['Its white buildings climb the hills above the bay.', 'They gave it the nickname Algiers the White. The old town, the Casbah, is a World Heritage Site, and Algeria is Africa’s largest country by area.'],
+    'Dakar': ['It stands at the westernmost tip of mainland Africa.', 'Gorée Island, just offshore, is a memorial to the Atlantic slave trade. The Dakar Rally took its name from the city, which was its finish line for many years.'],
+    'Tripoli': ['Its name comes from the Greek for “three cities”.', 'The other two, Sabratha and Leptis Magna, are now Roman ruins. A Roman arch of Marcus Aurelius still stands by Tripoli’s old town.'],
+    'Tunis': ['The ruins of Carthage, Rome’s great rival, are nearby.', 'The old town is a World Heritage Site. The Bardo Museum holds one of the world’s great collections of Roman mosaics.'],
+    'Kampala': ['Its name comes from the impala, a kind of antelope.', 'The first city was said to cover seven hills; today it covers many more. Kings of Buganda are buried at the Kasubi Tombs, a World Heritage Site.'],
+    'Antananarivo': ['Its name means “city of the thousand”.', 'The thousand are soldiers said to have guarded it. It lies in Madagascar’s highlands, about 1,280 m up, with a royal palace on the highest hill.'],
+    // Asia
+    'Tokyo': ['It was a fishing village called Edo before it grew.', 'Edo became the seat of the shoguns in 1603 and was renamed Tokyo, “eastern capital”, in 1868. Its Shinjuku station is the busiest in the world.'],
+    'Delhi': ['Its Red Fort was built by Shah Jahan, as was the Taj Mahal.', 'New Delhi, India’s capital, was laid out beside the old city and opened in 1931. The Qutb Minar, a brick and stone tower of about 73 m, was begun around 1199.'],
+    'Shanghai': ['Its port handles more containers than any other.', 'The name means roughly “upon the sea”. Shanghai Tower, 632 m tall, is the tallest building in China.'],
+    'Beijing': ['Emperors ruled from its Forbidden City for 500 years.', 'The name means “northern capital”. It was the first city to host both a Summer Olympics, in 2008, and a Winter Olympics, in 2022.'],
+    'Mumbai': ['It was built on seven islands, since joined together.', 'It was officially Bombay until 1995, and it is the home of Hindi cinema, or Bollywood. Wild leopards live in the national park inside its limits.'],
+    'Dhaka': ['Its painted cycle rickshaws are world famous.', 'Rickshaw painting here is on UNESCO’s list of living heritage. Under the Mughals the city grew rich on muslin, a very fine cotton cloth.'],
+    'Karachi': ['It was Pakistan’s first capital, until 1959.', 'It is still the country’s largest city and main port, on the Arabian Sea. Pakistan’s founder, Muhammad Ali Jinnah, was born here and is buried here.'],
+    'Istanbul': ['It lies on two continents, Europe and Asia.', 'The Bosphorus strait runs between the two halves. As Byzantium, then Constantinople, it was capital of empires; today Turkey’s capital is Ankara.'],
+    'Seoul': ['Five royal palaces stand among its towers.', 'They belonged to the Joseon dynasty, which ruled Korea from 1392. The Han River runs through the middle of the city, which hosted the 1988 Olympics.'],
+    'Jakarta': ['Parts of the city are slowly sinking.', 'Pumping up groundwater is the main cause. The Dutch called the city Batavia. Indonesia is building a new capital, Nusantara, on the island of Borneo.'],
+    'Manila': ['Its walled old town dates from Spanish rule.', 'The old town is called Intramuros, “within the walls”. From 1565 to 1815 Spanish galleons sailed between the Philippines and Acapulco in Mexico.'],
+    'Bangkok': ['Its full name in Thai has more than 160 letters.', 'Thais shorten it to Krung Thep. The Grand Palace has stood beside the Chao Phraya River since 1782, the year the city became capital.'],
+    'Ho Chi Minh City': ['It was called Saigon until 1976, and often still is.', 'It is Vietnam’s largest city, though the capital is Hanoi. The Cu Chi tunnels, a huge wartime network, lie to the northwest.'],
+    'Tehran': ['The Alborz mountains rise just north of the city.', 'They hold ski slopes, and on a clear day you can see Damavand, a volcano of about 5,600 m. Tehran has been Iran’s capital since the late 1700s.'],
+    'Kolkata': ['It was the capital of British India until 1911.', 'The Howrah Bridge, opened in 1943, crosses the Hooghly River here. Rabindranath Tagore, who won the Nobel Prize in Literature in 1913, was born in the city.'],
+    'Guangzhou': ['Known abroad as Canton, it gave Cantonese its name.', 'From 1757 to 1842 it was the only Chinese port open to trade with the West. It lies on the Pearl River, near Hong Kong.'],
+    'Singapore': ['It is a city and a country in one.', 'It lies just over one degree north of the Equator and has four official languages: English, Malay, Mandarin and Tamil. Its Botanic Gardens are a World Heritage Site.'],
+    'Riyadh': ['Its name comes from the Arabic word for gardens.', 'It began as an oasis town in the desert. The capture of its Masmak fort in 1902 started the campaign that created Saudi Arabia.'],
+    'Baghdad': ['It was founded in 762 as a perfectly round city.', 'The caliph al-Mansur built it beside the Tigris. For centuries it was one of the world’s great centres of science and learning.'],
+    'Dubai': ['The Burj Khalifa here is 828 m tall.', 'It opened in 2010 as the world’s tallest building. Dubai grew from a pearling and trading village on a creek; the country’s capital is Abu Dhabi.'],
+    // Europe
+    'Moscow': ['The Kremlin, a walled fortress, stands at its heart.', 'Next to it is Saint Basil’s Cathedral, built for Ivan the Terrible. Many metro stations are decorated with marble, mosaics and chandeliers.'],
+    'London': ['Its Underground, opened in 1863, was the first metro.', 'The Romans founded the city as Londinium around AD 50. The prime meridian, zero degrees of longitude, runs through Greenwich.'],
+    'Paris': ['The Eiffel Tower was meant to stand for only 20 years.', 'It was built for the World’s Fair of 1889. The city itself began on an island in the Seine, where Notre-Dame stands.'],
+    'Madrid': ['Philip II made it Spain’s capital in 1561.', 'At around 650 m, it is one of the highest capitals in Europe. The Prado museum holds Las Meninas, the masterpiece of Velázquez.'],
+    'Berlin': ['A wall divided the city from 1961 to 1989.', 'The Brandenburg Gate stood right beside it. Five great museums share an island in the River Spree.'],
+    'Rome': ['It has a whole other country inside it: Vatican City.', 'Vatican City is the smallest country in the world. The Colosseum opened in AD 80 and could hold about 50,000 people.'],
+    'Saint Petersburg': ['In June its nights hardly get dark.', 'Peter the Great founded it in 1703, and it was Russia’s capital for about 200 years. In the 20th century it was called Petrograd, then Leningrad.'],
+    'Barcelona': ['Work on its Sagrada Família church began in 1882.', 'Antoni Gaudí designed it, and building went on for more than 140 years. Catalan is spoken here beside Spanish. The city hosted the 1992 Olympics.'],
+    'Kyiv': ['One of its metro stations is over 100 m underground.', 'That station, Arsenalna, is among the deepest in the world. Saint Sophia’s Cathedral, founded in the 11th century, is a World Heritage Site.'],
+    'Milan': ['Leonardo painted The Last Supper on a wall here.', 'It covers a wall of a convent’s dining hall. The cathedral took almost six centuries to finish, and La Scala has staged opera since 1778.'],
+    'Vienna': ['Mozart, Beethoven and Schubert all worked here.', 'For centuries the Habsburg emperors ruled from Vienna, on the Danube. Its coffee houses are on Austria’s list of living heritage.'],
+    'Warsaw': ['Its old town was rebuilt from ruins after 1945.', 'The Second World War had destroyed most of the city. The copy was so careful that it became a World Heritage Site. The composer Chopin grew up here.'],
+    'Budapest': ['Buda and Pest became one city only in 1873.', 'The Danube runs between the two. The city is known for its hot-spring baths, and its first metro line opened in 1896.'],
+    'Bucharest': ['Its parliament is often named the heaviest building.', 'The Palace of the Parliament was begun in the 1980s under the dictator Nicolae Ceaușescu. Between the world wars the city was nicknamed Little Paris.'],
+    'Munich': ['Oktoberfest began here in 1810 with a royal wedding.', 'Munich is the capital of Bavaria, with the Alps to its south. Its English Garden is larger than Central Park in New York.'],
+    'Prague': ['Its astronomical clock was first installed in 1410.', 'It hangs on the Old Town Hall. The Charles Bridge, begun in 1357, crosses the Vltava River below one of the largest castle complexes in the world.'],
+    'Amsterdam': ['It stands on millions of poles driven into soft ground.', 'The ring of canals from the 1600s is a World Heritage Site. Amsterdam is the capital, but the government sits in The Hague.'],
+    'Stockholm': ['The city is spread over 14 islands.', 'Here Lake Mälaren meets the Baltic Sea. The warship Vasa sank on its first voyage in 1628 and was raised in 1961; it has a museum of its own.'],
+    'Athens': ['The Parthenon has stood above it for 2,400 years.', 'The temple was built for Athena, the goddess the city is named after. The first modern Olympic Games were held here in 1896.'],
+    'Lisbon': ['An earthquake in 1755 destroyed most of the city.', 'A tsunami and fires followed it. Vasco da Gama set out from here in 1497 on the voyage that reached India.'],
+    // North America
+    'Mexico City': ['It stands on the ruins of the Aztec capital.', 'That city, Tenochtitlan, was built on an island in a lake. The lake is mostly gone, and the modern city, 2,240 m up, is sinking into its soft bed.'],
+    'New York': ['It was a Dutch town called New Amsterdam until 1664.', 'The Statue of Liberty, a gift from France, was dedicated in 1886. New York was the first capital of the United States under its Constitution.'],
+    'Los Angeles': ['Ice Age mammoths lie in tar pits inside the city.', 'The La Brea Tar Pits also trapped sabre-toothed cats and giant sloths. Spanish settlers founded the town in 1781.'],
+    'Toronto': ['Its CN Tower held the world height record for 32 years.', 'At 553 m it was the tallest free-standing structure until 2007. Toronto lies on Lake Ontario and is Canada’s largest city; the capital is Ottawa.'],
+    'Chicago': ['Its engineers made a river flow backwards in 1900.', 'Turning the Chicago River kept sewage out of Lake Michigan, the source of the city’s drinking water. An office block finished here in 1885 is often called the first skyscraper.'],
+    'Houston': ['Its name was heard from the Moon in 1969.', '“Houston, Tranquility Base here” was spoken to mission control, at what is now the Johnson Space Center. The city is named after Sam Houston.'],
+    'Havana': ['American cars from the 1950s still drive its streets.', 'The Spanish founded the city in the early 1500s. Old Havana and its forts are a World Heritage Site, and a long sea wall, the Malecón, lines the shore.'],
+    'Montreal': ['It is built on an island in the Saint Lawrence River.', 'It is named after the hill in its middle, Mount Royal. French is the city’s official language, and it hosted the 1976 Olympics.'],
+    'Guadalajara': ['Its home state, Jalisco, gave the world mariachi.', 'Tequila comes from Jalisco too, from a town of that name nearby. Great murals by José Clemente Orozco fill the Hospicio Cabañas, a World Heritage Site.'],
+    'Monterrey': ['A saddle-shaped mountain rises over the city.', 'It is called the Cerro de la Silla, or Saddle Hill. Monterrey is one of Mexico’s main industrial cities, long known for steel, glass and cement.'],
+    'Washington, D.C.': ['It was planned as a capital and belongs to no state.', 'Pierre L’Enfant drew its street plan in 1791. The Smithsonian museums are free to enter, and the Washington Monument stands 169 m tall.'],
+    'Phoenix': ['It is the hottest of the large US cities.', 'Summer days often pass 40 °C (104 °F). Its name recalls the bird that rises from its ashes: the town grew where the Hohokam people had once dug canals.'],
+    'Guatemala City': ['It became the capital after earthquakes hit the old one.', 'The old capital, now called Antigua, was wrecked in 1773. Mounds of a much older Maya city, Kaminaljuyu, lie inside Guatemala City.'],
+    'Santo Domingo': ['It is the oldest lasting European city in the Americas.', 'The Spanish founded it in the 1490s, and the first cathedral in the Americas still stands here. The island is shared with Haiti.'],
+    'Vancouver': ['A forest park by the sea stands beside downtown.', 'Stanley Park covers about 400 hectares. Mountains rise just north of the city, which hosted the 2010 Winter Olympics.'],
+    'Miami': ['It lies between two national parks.', 'They are the Everglades and Biscayne, most of which is under water. Julia Tuttle, a local landowner, is known as the mother of Miami.'],
+    'Dallas': ['The first working microchip was shown here in 1958.', 'Jack Kilby built it at Texas Instruments and later won a Nobel Prize for it. The 7-Eleven chain also began in Dallas, as an ice company, in 1927.'],
+    'San Francisco': ['The Golden Gate Bridge opened here in 1937.', 'Its main span was then the longest in the world. An earthquake and fire destroyed most of the city in 1906, and cable cars have run here since 1873.'],
+    'Panama City': ['Ships wait offshore here to enter the Panama Canal.', 'The canal joins the Pacific to the Atlantic. The first city was destroyed in 1671 during an attack by Henry Morgan, and its ruins still stand.'],
+    'Seattle': ['Its Space Needle was built for a world’s fair in 1962.', 'The city lies between Puget Sound and Lake Washington, with the volcano Mount Rainier to the southeast. Boeing was founded here in 1916.'],
+    // South America
+    'São Paulo': ['It has one of the largest Japanese communities abroad.', 'It is the largest city in South America, and it grew rich on coffee in the 1800s. Brazil’s capital is Brasília, far to the north.'],
+    'Buenos Aires': ['The tango was born here in the late 1800s.', 'It came from the working districts near the port. The city lies on the Río de la Plata, a river mouth so wide that you cannot see across.'],
+    'Rio de Janeiro': ['Christ the Redeemer has watched over it since 1931.', 'The statue stands on the peak of Corcovado. Rio was Brazil’s capital until 1960, and its Carnival is one of the biggest in the world.'],
+    'Lima': ['This desert capital almost never sees real rain.', 'Winter brings sea fog instead. The Spanish founded the city in 1535, but an older mud-brick pyramid, Huaca Pucllana, stands among its houses.'],
+    'Bogotá': ['It sits about 2,600 m up in the Andes.', 'Every Sunday more than 100 km of its streets close to cars and open to bikes and walkers. Its Gold Museum holds treasures from before the Spanish came.'],
+    'Santiago': ['Peaks of the Andes rise just east of the city.', 'Some of them are over 5,000 m high. Pedro de Valdivia founded Santiago in 1541, and its Gran Torre, 300 m tall, towers over the centre.'],
+    'Belo Horizonte': ['Its name means “beautiful horizon”.', 'It was a planned city, opened in 1897 as the capital of Minas Gerais. Early buildings by Oscar Niemeyer stand around its Pampulha lake, a World Heritage Site.'],
+    'Caracas': ['Simón Bolívar was born here in 1783.', 'He led much of South America to independence from Spain. A mountain, El Ávila, stands between the city and the Caribbean Sea.'],
+    'Brasília': ['It was built in under four years and opened in 1960.', 'From above, its plan looks like an airplane. Lúcio Costa laid it out, and Oscar Niemeyer designed its most famous buildings.'],
+    'Salvador': ['It was the first capital of Brazil, from 1549 to 1763.', 'It is a centre of Afro-Brazilian culture, music and capoeira. A public lift has joined the upper and lower towns since 1873.'],
+    'Fortaleza': ['It grew up around a fort the Dutch built in 1649.', 'Its name means “fortress”. It lies about four degrees south of the Equator, and wooden sailing rafts called jangadas still go out from its coast.'],
+    'Medellín': ['Cable cars carry people up its steep hillsides.', 'They have been part of the metro system since 2004. The climate is mild all year, so it is called the city of eternal spring.'],
+    'Guayaquil': ['Wild iguanas roam a park in the city centre.', 'It is Ecuador’s main port, on the Guayas River. Simón Bolívar and José de San Martín, leaders of South America’s independence, met here in 1822.'],
+    'Quito': ['It is one of the highest capitals, at about 2,850 m.', 'The Equator passes just north of it. In 1978 its old town was among the first places named World Heritage Sites.'],
+    'Recife': ['Its name means “reef”, after the rocks off its shore.', 'Rivers, islands and bridges divide the city. The Dutch ruled it from 1630 to 1654, when the first synagogue in the Americas opened here.'],
+    'Manaus': ['An opera house from 1896 stands here in the Amazon.', 'Rubber paid for it. Near the city the dark Rio Negro and the pale Solimões flow side by side for kilometres before they mix.'],
+    'Montevideo': ['It hosted the first football World Cup, in 1930.', 'Uruguay beat Argentina 4–2 in the final. Montevideo is the southernmost capital in the Americas, with a seafront promenade over 20 km long.'],
+    'La Paz': ['No other seat of government is as high: about 3,650 m.', 'Its public transport includes a network of cable cars. Sucre is Bolivia’s constitutional capital, but the government works from La Paz.'],
+    'Asunción': ['It was founded in 1537, before most cities nearby.', 'Settlers from here went on to found others, so it is called the Mother of Cities. Most Paraguayans speak Guaraní, an indigenous language, as well as Spanish.'],
+    'Córdoba': ['Its university, founded in 1613, is Argentina’s oldest.', 'The Jesuits started it, and their buildings in the city are a World Heritage Site. Córdoba is one of Argentina’s largest cities, near the middle of the country.'],
+    // Oceania
+    'Sydney': ['Over a million tiles cover the roof of its Opera House.', 'The Danish architect Jørn Utzon designed it, and it opened in 1973. The Harbour Bridge beside it dates from 1932. Australia’s capital is Canberra.'],
+    'Melbourne': ['It has the largest tram network in the world.', 'The network has about 250 km of track. Melbourne was Australia’s seat of government from 1901 until Canberra took over in 1927.'],
+    'Brisbane': ['It was chosen to host the 2032 Summer Olympics.', 'The Brisbane River winds through the middle of the city. Lone Pine, which opened here in 1927, was the world’s first koala sanctuary.'],
+    'Perth': ['The nearest big city is over 2,000 km away.', 'That is Adelaide. Perth lies on the Swan River, named after its black swans, and Kings Park above it is larger than Central Park in New York.'],
+    'Auckland': ['It is built on a field of about 50 volcanoes.', 'The city lies between two harbours, and its Māori name is Tāmaki Makaurau. It is New Zealand’s largest city, but the capital is Wellington.'],
+    'Adelaide': ['A ring of parks surrounds the whole city centre.', 'William Light planned it in the 1830s. It was settled by free colonists, not convicts, and the Barossa Valley nearby is known for its wine.'],
+    'Gold Coast': ['It has more than 50 km of sandy beaches.', 'One of them is called Surfers Paradise. Inland, the rainforests of Springbrook and Lamington are part of a World Heritage Site.'],
+    'Canberra': ['It was built to settle a contest between two cities.', 'Sydney and Melbourne both wanted to be Australia’s capital. Walter Burley Griffin and Marion Mahony Griffin of Chicago won the contest to design it in 1912.'],
+    'Wellington': ['It is the southernmost capital of any country.', 'It is also known for its strong winds. New Zealand’s parliament offices are in a round building called the Beehive, and a cable car has climbed the hill since 1902.'],
+    'Christchurch': ['It has a cathedral built partly of cardboard tubes.', 'It opened in 2013, after earthquakes in 2010 and 2011 wrecked much of the city. Many flights to Antarctica leave from here.'],
+    'Hobart': ['A mountain of 1,271 m rises right behind the city.', 'It is called kunanyi, or Mount Wellington. Hobart was founded in 1804 and is the finish line of the yacht race from Sydney.'],
+    'Darwin': ['It is named after the naturalist Charles Darwin.', 'A former shipmate of his chose the name. Cyclone Tracy destroyed most of the city at Christmas 1974. It lies closer to Jakarta than to Sydney.'],
+    'Port Moresby': ['People in its country speak over 800 languages.', 'No other country has as many as Papua New Guinea. No road joins the capital to Lae, the second city: people fly or go by sea.'],
+    'Suva': ['It took over as Fiji’s capital in 1882.', 'The capital before it was Levuka, on a smaller island. The Fiji Museum here keeps a rudder said to be from HMS Bounty, the ship of the famous mutiny.'],
+    'Newcastle': ['Its harbour is one of the world’s great coal ports.', 'The city stands at the mouth of the Hunter River, north of Sydney. It began in 1804 as a settlement for convicts, and people swim in baths cut into its shore.'],
+    'Townsville': ['A pink granite hill, 286 m high, stands in its middle.', 'It is called Castle Hill. Wild koalas live on Magnetic Island just offshore, which James Cook named because he thought it disturbed his compass.'],
+    'Cairns': ['The Great Barrier Reef and ancient rainforest meet nearby.', 'Both are World Heritage Sites. The town began in 1876 as a port for the goldfields inland, and a scenic railway still climbs to Kuranda.'],
+    'Nouméa': ['Its lagoon lies inside one of the longest coral reefs.', 'The city is the capital of New Caledonia, a French territory in the Pacific. A cultural centre by Renzo Piano honours the Kanak people who first lived here.'],
+    'Alice Springs': ['It lies near the very middle of Australia.', 'The nearest big cities are about 1,500 km away. It grew up by a telegraph station of 1872, and holds a boat race on a dry riverbed: the crews run.'],
+    'Dunedin': ['Baldwin Street here is the world’s steepest street.', 'Scottish settlers named the city after the Gaelic for Edinburgh. New Zealand’s first university opened here, and albatrosses nest on the peninsula nearby.']
+  };
+
+  // The Wikipedia article of a city, where its title is not the city's name
+  const CITY_ARTICLES = {
+    'Córdoba': 'Córdoba, Argentina', 'Darwin': 'Darwin, Northern Territory', 'Gold Coast': 'Gold Coast, Queensland',
+    'New York': 'New York City', 'Newcastle': 'Newcastle, New South Wales', 'Phoenix': 'Phoenix, Arizona',
+    'Salvador': 'Salvador, Bahia', 'Tripoli': 'Tripoli, Libya'
+  };
+
+  function cityArticleUrl(name) {
+    return 'https://en.wikipedia.org/wiki/' + encodeURIComponent((CITY_ARTICLES[name] || name).replace(/ /g, '_'));
   }
 
   /* =========================================================
@@ -8617,6 +8771,9 @@
    * WORLD_FACTS, the continent lists, the world map's own topology for the
    * neighbours, and the mastery store. '#explore=<country>' in the address
    * selects one (the slug is Quiz.slug of its name: 'ivory-coast').
+   * '#explore=city-<name>' opens a city instead ('city-cape-town'): a dot
+   * on the globe and a card of CITY_FACTS. A country or a city is
+   * selected, never both.
    * ========================================================= */
 
   // What "Colour by" offers besides Plain: one mastery skill each, with the
@@ -8635,6 +8792,7 @@
     { level: 'new', label: 'New', swatch: '', style: 'step0' }
   ];
   const EXPLORE_CLOSE = 10;      // how far a search zooms in on a small country: its surroundings stay in view
+  const CITY_REACH = 24;         // degrees of the globe shown each way round a city
   const EXPLORE_MIN_PX = 20;     // unless that leaves it narrower than this
   const EXPLORE_SHIFT = 25;      // degrees: the most the globe is turned to move a country out from under the card
   const EXPLORE_RESULTS = 6;     // how many countries a search lists
@@ -8655,6 +8813,7 @@
   const explore = {
     on: false,            // the view is showing, and the globe is in it
     selected: null,       // canonical name of the country whose card is open
+    city: null,           // or the city whose card is open (a PIN_CITY_BY_NAME entry)
     colour: 'plain',      // 'plain', or the key of one of EXPLORE_SKILLS
     view: null,           // where the globe was left, for coming back to
     home: null,           // the whole globe, fitted to the screen
@@ -8736,6 +8895,16 @@
     return Array.from(exploreCountries().keys()).find(name => Quiz.slug(name) === wanted) || null;
   }
 
+  // The city a '#explore=city-<slug>' address names, or null
+  function cityFromHash() {
+    const match = /^#explore=city-(.+)$/.exec(window.location.hash);
+    if (!match) return null;
+    let wanted = match[1];
+    try { wanted = decodeURIComponent(wanted); } catch (e) { /* as typed */ }
+    wanted = Quiz.slug(wanted.replace(/-/g, ' '));
+    return Object.keys(CITY_FACTS).map(name => PIN_CITY_BY_NAME.get(name)).find(city => Quiz.slug(city.name) === wanted) || null;
+  }
+
   /* ----- Coming and going ----- */
 
   // Draws the Explore view: when it comes on screen, and whenever what it
@@ -8756,8 +8925,11 @@
     renderExploreTools();
     renderPlace();
     paintExplore();
-    const linked = countryFromHash();
-    if (linked && linked !== explore.selected) selectCountry(linked, { instant: arriving });
+    const linkedCity = cityFromHash();
+    const linked = linkedCity ? null : countryFromHash();
+    if (linkedCity) {
+      if (linkedCity !== explore.city) selectCity(linkedCity, { instant: arriving });
+    } else if (linked && linked !== explore.selected) selectCountry(linked, { instant: arriving });
     // A country the atlas does not have is dropped from the address
     else if (!linked && window.location.hash.indexOf('=') !== -1) setAddressBar(viewUrl('explore'));
   }
@@ -8784,6 +8956,7 @@
         setExploreLayers();
         paintExplore();
         if (explore.selected) showCountry(explore.selected, { instant: true });
+        if (explore.city) showCity(explore.city, { instant: true });
       });
     }
   }
@@ -8859,12 +9032,13 @@
     map.globe.invalidate();
   }
 
-  // Over the globe in Explore: the selected country's outline
+  // Over the globe in Explore: the selected country's outline, or the selected city's dot and name
   function drawExploreOverlay(ctx) {
     (exploreCountries().get(explore.selected) || []).forEach(key => {
       const info = map.globe.featureInfo('world', key);
       if (info) map.globe.draw.outline(ctx, info.feature, { stroke: map.ink.label, width: 2 });
     });
+    if (explore.city) drawCitySpot(ctx, explore.city);
   }
 
   // A tap on the globe: the country under it is selected; a tap on the sea
@@ -8876,7 +9050,7 @@
       eligible: (layerId, key) => layerId === 'world' && isCountryKey(key)
     });
     const name = hit && isCountryKey(hit.key) ? state.canonicalByFeature.get(hit.key) : null;
-    if (name !== explore.selected) selectCountry(name, { gentle: true });
+    if (name !== explore.selected || explore.city) selectCountry(name, { gentle: true });
   }
 
   // The main piece of a country: the middle of its largest polygon and how
@@ -8980,11 +9154,36 @@
   // Selects a country, or none (null): its card, its mark on the globe and
   // the address bar follow. opts are showCountry's.
   function selectCountry(name, opts) {
+    explore.city = null;
     explore.selected = name && exploreCountries().has(name) ? name : null;
     renderPlace();
     paintExplore();
     if (document.body.dataset.screen === 'explore') setAddressBar(viewUrl('explore'));
     if (explore.selected && explore.on) showCountry(explore.selected, opts);
+  }
+
+  // Turns the globe to a city, with a good part of its continent in view
+  function showCity(city, opts) {
+    const g = map.globe;
+    const clear = exploreClear();
+    const host = document.getElementById('explore-globe');
+    const base = g.radiusPx() / g.getView().k;
+    const room = Math.min(clear.right - clear.left, clear.bottom - clear.top) / 2;
+    const k = Math.max(explore.home.k, room / (base * Math.sin(CITY_REACH * Math.PI / 180)));
+    const centre = viewCentreFor([city.lon, city.lat], base * k,
+      (clear.left + clear.right) / 2 - host.clientWidth / 2, (clear.top + clear.bottom) / 2 - host.clientHeight / 2);
+    g.flyTo({ lon: centre[0], lat: centre[1], k: k }, { duration: (opts && opts.instant) || reducedMotion() ? 0 : 700 });
+  }
+
+  // Selects a city (an entry of PIN_CITY_BY_NAME that has CITY_FACTS): its
+  // card, its dot on the globe and the address bar follow
+  function selectCity(city, opts) {
+    explore.selected = null;
+    explore.city = city;
+    renderPlace();
+    paintExplore();
+    if (document.body.dataset.screen === 'explore') setAddressBar(viewUrl('explore'));
+    if (explore.on) showCity(city, opts);
   }
 
   /* ----- Colour by ----- */
@@ -9042,6 +9241,10 @@
   function renderPlace() {
     const card = document.getElementById('place-card');
     const name = explore.selected;
+    if (explore.city) {
+      renderCityPlace(card, explore.city);
+      return;
+    }
     card.hidden = !name;
     if (!name) {
       card.innerHTML = '';
@@ -9108,6 +9311,34 @@
         if (explore.selected) renderPlace();
       });
     }
+  }
+
+  // The card of a city: where it is, what there is to know about it, and the ways on
+  function renderCityPlace(card, city) {
+    const facts = CITY_FACTS[city.name];
+    const country = canonicalize(city.country);
+    const known = exploreCountries().has(country);
+    // Only the capital itself: the quiz also accepts Abidjan for Ivory Coast
+    const capital = known ? Quiz.capitalOf(WORLD_FACTS, country) : null;
+    card.hidden = false;
+    card.innerHTML =
+      '<div class="place-head">' +
+        '<p class="eyebrow">' + escapeHtml(city.region) + '</p>' +
+        '<button type="button" class="icon-btn place-close" data-action="explore-close" aria-label="Close">' + icon('close') + '</button>' +
+      '</div>' +
+      '<h2 class="display-m place-name" id="place-name">' + escapeHtml(city.name) + '</h2>' +
+      '<p class="place-where">' + escapeHtml(city.country) + (capital && Quiz.fold(capital.capital) === Quiz.fold(city.name) ? ' · Capital city' : '') + '</p>' +
+      '<p class="place-lead">' + escapeHtml(facts[0]) + '</p>' +
+      '<p class="place-more">' + escapeHtml(facts[1]) + '</p>' +
+      '<p class="place-read"><a class="link" href="' + cityArticleUrl(city.name) + '" target="_blank" rel="noopener">Read more on Wikipedia</a></p>' +
+      (known
+        ? '<button type="button" class="btn btn--secondary btn--block" data-action="explore-pick" data-name="' + escapeHtml(country) + '">See ' +
+            escapeHtml(city.country) + icon('arrow') + '</button>'
+        : '') +
+      '<button type="button" class="btn btn--secondary btn--block" data-action="open-level" data-level="pin-' +
+        city.region.toLowerCase().replace(/ /g, '-') + '">Pin the cities of ' + escapeHtml(city.region) + icon('arrow') + '</button>';
+    card.scrollTop = 0;
+    setPlaceHeight();
   }
 
   // Tells the stylesheet whether the card is a sheet across the screen's
@@ -9236,7 +9467,7 @@
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Escape') {
-      if (explore.selected) selectCountry(null);
+      if (explore.selected || explore.city) selectCountry(null);
     } else if (e.key === '/') {
       e.preventDefault();
       input.focus();
@@ -14404,6 +14635,34 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
 
   const PIN_SHAPE = new Path2D('M0,0 C-2,-6 -8,-10 -8,-16 A8,8 0 1 1 8,-16 C8,-10 2,-6 0,0 Z');   // tip at 0,0
 
+  // A city on the overlay: a ringed dot on its spot, and its name over it (or under it)
+  function drawCitySpot(ctx, city, under) {
+    const ink = map.ink;
+    const p = map.globe.project([city.lon, city.lat]);
+    if (!p.visible) return;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 9, 0, 2 * Math.PI);
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = ink.label;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 4, 0, 2 * Math.PI);
+    ctx.fillStyle = ink.select;
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    const y = under ? p.y + 26 : p.y - 14;
+    ctx.font = '700 16px ' + ink.font;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = ink.halo;
+    ctx.strokeText(city.name, p.x, y);
+    ctx.fillStyle = ink.label;
+    ctx.fillText(city.name, p.x, y);
+  }
+
   // Pin the City on the overlay: the aiming pin, and after a drop the real
   // spot with the city's name and the great-circle line of the miss
   function drawPins(ctx) {
@@ -14415,33 +14674,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
       const truth = [city.lon, city.lat];
       if (pin.guess) g.draw.geoLine(ctx, pin.guess, truth, { color: ink.label, width: 1.5, dash: [5, 4] });
       ctx.setLineDash([]);
+      // The name sits over the spot, or under it when the pin stands in that place
       const p = g.project(truth);
-      if (p.visible) {
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 9, 0, 2 * Math.PI);
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = ink.label;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 4, 0, 2 * Math.PI);
-        ctx.fillStyle = ink.select;
-        ctx.fill();
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-        // The name sits over the spot, or under it when the pin stands in that place
-        const q = pin.guess ? g.project(pin.guess) : null;
-        const under = !!q && q.visible && Math.abs(q.x - p.x) < 60 && q.y > p.y - 34 && q.y < p.y + 22;
-        const y = under ? p.y + 26 : p.y - 14;
-        ctx.font = '700 16px ' + ink.font;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'alphabetic';
-        ctx.lineJoin = 'round';
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = ink.halo;
-        ctx.strokeText(city.name, p.x, y);
-        ctx.fillStyle = ink.label;
-        ctx.fillText(city.name, p.x, y);
-      }
+      const q = pin.guess ? g.project(pin.guess) : null;
+      drawCitySpot(ctx, city, !!q && q.visible && Math.abs(q.x - p.x) < 60 && q.y > p.y - 34 && q.y < p.y + 22);
     }
     if (pin.guess) {
       const p = g.project(pin.guess);
@@ -15846,7 +16082,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
   }
 
   // The view the address bar names ('#stats', or '#explore=france' with a
-  // country for Explore to select); anything else is Home
+  // country, '#explore=city-cairo' with a city, for Explore to select); anything else is Home
   function viewFromHash() {
     const key = window.location.hash.replace(/^#/, '').split('=')[0];
     return viewByKey(key) ? key : 'home';
@@ -15854,7 +16090,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
 
   function viewUrl(key) {
     if (key === 'home') return baseUrl();
-    return baseUrl() + '#' + key + (key === 'explore' && explore.selected ? '=' + Quiz.slug(explore.selected) : '');
+    const place = key !== 'explore' ? '' : explore.city ? 'city-' + Quiz.slug(explore.city.name) : explore.selected ? Quiz.slug(explore.selected) : '';
+    return baseUrl() + '#' + key + (place ? '=' + place : '');
   }
 
   // One link per view, in the top bar and in the phone's tab bar
@@ -16959,7 +17196,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = Quiz;
   window.__atlas = {
     state, mastery, LEVELS, COLLECTIONS, VIEWS, startGame, levelByKey, showView, exportProgress, resetProgress,
     map, get globe() { return map.globe; },
-    explore, selectCountry, searchCountries,
+    explore, selectCountry, selectCity, searchCountries, CITY_FACTS,
     Quiz, WORLD_FACTS, COUNTRY_TYPED_ALIASES,
     version: 2
   };
